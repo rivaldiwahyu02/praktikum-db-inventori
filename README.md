@@ -4,7 +4,8 @@ Repositori ini berisi tugas praktikum kolaborasi pembuatan database inventori ka
 
 ## 👥 Tim Kolaborasi
 1. **Rivaldi** (Setup Repository & Master Data)
-2. **Hermawan** (Transaksi & Trigger Validasi)
+2. **Hermawan** (Trigger Validasi)
+3. **DZAKI** (Trigger Validasi)
 
 ## 📂 Struktur Direktori
 - `migrations/`: Skrip SQL untuk membuat tabel, relasi, constraint, dan *trigger*.
