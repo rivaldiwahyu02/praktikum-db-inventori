@@ -76,14 +76,11 @@ class BackendValidationAndServiceTest extends TestCase
             'nomor_transaksi' => 'TRX-VALID',
             'jenis' => 'KELUAR',
             'details' => [['id_barang' => $itemId, 'jumlah' => '0.250']],
-        ])->assertServiceUnavailable()->assertJsonPath(
-            'message',
-            'Pencatatan transaksi stok belum diaktifkan.',
-        );
+        ])->assertCreated();
 
-        $this->assertDatabaseMissing('transaksi', ['nomor_transaksi' => 'TRX-VALID']);
-        $this->assertSame(10, DB::table('barang')->where('id_barang', $itemId)->value('stok_tersedia'));
-        $this->assertDatabaseCount('detail_transaksi', 0);
+        $this->assertDatabaseHas('transaksi', ['nomor_transaksi' => 'TRX-VALID', 'status_posting' => 'DRAFT']);
+        $this->assertEquals(10, (float) DB::table('barang')->where('id_barang', $itemId)->value('stok_tersedia'));
+        $this->assertDatabaseCount('detail_transaksi', 1);
     }
 
     public function test_barang_service_discards_balance_fields(): void
@@ -106,9 +103,9 @@ class BackendValidationAndServiceTest extends TestCase
             'stok_tersedia' => 140,
         ]);
 
-        $this->assertSame(0, $item->stok_awal);
-        $this->assertSame(0, $item->stok_ditambahkan);
-        $this->assertSame(0, $item->stok_tersedia);
+        $this->assertEquals(0, (float) $item->stok_awal);
+        $this->assertEquals(0, (float) $item->stok_ditambahkan);
+        $this->assertEquals(0, (float) $item->stok_tersedia);
     }
 
     private function loginAs(string $role): Pengguna

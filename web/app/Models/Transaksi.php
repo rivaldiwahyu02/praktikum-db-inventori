@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transaksi extends Model
 {
+    protected $hidden = ['payload_hash'];
     protected $table = 'transaksi';
 
     protected $primaryKey = 'id_transaksi';
@@ -20,6 +21,14 @@ class Transaksi extends Model
         'jenis',
         'id_user',
         'keterangan',
+        'alasan',
+        'id_transaksi_asal',
+        'status_posting',
+        'posted_at',
+        'posted_by',
+        'payload_hash',
+        'created_at',
+        'updated_at',
     ];
 
     protected function casts(): array
@@ -37,5 +46,15 @@ class Transaksi extends Model
     public function detailTransaksi(): HasMany
     {
         return $this->hasMany(DetailTransaksi::class, 'id_transaksi', 'id_transaksi');
+    }
+
+    public function transaksiAsal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'id_transaksi_asal', 'id_transaksi');
+    }
+
+    public function stockOpnameDetails(): HasMany
+    {
+        return $this->hasMany(StockOpnameDetail::class, 'id_transaksi', 'id_transaksi');
     }
 }

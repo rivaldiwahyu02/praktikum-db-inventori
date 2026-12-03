@@ -4,12 +4,19 @@ namespace App\Services;
 
 use App\Models\Kategori;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class KategoriService
 {
     public function all(): Collection
     {
         return Kategori::query()->orderBy('nama_kategori')->get();
+    }
+
+    public function paginate(int $perPage = 20)
+    {
+        return Kategori::query()->withCount('barang')->orderBy('nama_kategori')->paginate(min(max($perPage, 1), 100));
     }
 
     public function create(array $attributes): Kategori
@@ -19,9 +26,19 @@ class KategoriService
 
     public function update(int $id, array $attributes): Kategori
     {
-        $kategori = Kategori::query()->findOrFail($id);
-        $kategori->fill($attributes)->save();
+        return DB::transaction(function () use ($id, $attributes): Kategori {
+            $kategori = Kategori::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            $kategori->fill($attributes)->save();
+            return $kategori->refresh();
+        });
+    }
 
-        return $kategori->refresh();
+    public function delete(int $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            $category = Kategori::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($category->barang()->exists()) throw ValidationException::withMessages(['kategori' => 'Kategori masih digunakan oleh barang.']);
+            $category->delete();
+        });
     }
 }

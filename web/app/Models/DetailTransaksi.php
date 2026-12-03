@@ -17,6 +17,12 @@ class DetailTransaksi extends Model
         'id_transaksi',
         'id_barang',
         'jumlah',
+        'arah_stok',
+        'id_detail_asal',
+        'satuan_snapshot',
+        'kode_barang_snapshot',
+        'nama_barang_snapshot',
+        'kondisi_barang',
     ];
 
     public function transaksi(): BelongsTo
@@ -27,5 +33,10 @@ class DetailTransaksi extends Model
     public function barang(): BelongsTo
     {
         return $this->belongsTo(Barang::class, 'id_barang', 'id_barang');
+    }
+
+    public function detailAsal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'id_detail_asal', 'id_detail');
     }
 }

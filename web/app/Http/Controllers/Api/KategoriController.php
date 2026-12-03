@@ -12,7 +12,7 @@ class KategoriController extends Controller
 {
     public function index(KategoriService $service): JsonResponse
     {
-        return response()->json(['data' => $service->all()]);
+        return response()->json($service->paginate((int) request()->query('per_page', 20)));
     }
 
     public function store(StoreKategoriRequest $request, KategoriService $service): JsonResponse
@@ -23,5 +23,11 @@ class KategoriController extends Controller
     public function update(UpdateKategoriRequest $request, int $id, KategoriService $service): JsonResponse
     {
         return response()->json(['data' => $service->update($id, $request->validated())]);
+    }
+
+    public function destroy(int $id, KategoriService $service): JsonResponse
+    {
+        $service->delete($id);
+        return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
 }

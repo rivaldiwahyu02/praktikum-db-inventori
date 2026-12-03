@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\TransaksiController;
+use App\Http\Controllers\Api\StockReconciliationController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -21,15 +22,24 @@ Route::prefix('api')->group(function (): void {
 
         Route::get('/categories', [KategoriController::class, 'index']);
         Route::get('/items', [BarangController::class, 'index']);
+        Route::get('/transactions', [TransaksiController::class, 'index']);
+        Route::get('/transactions/{id}', [TransaksiController::class, 'show'])->whereNumber('id');
+        Route::get('/stock/reconciliation', StockReconciliationController::class)->middleware('role:ADMIN,MANAJER');
 
         Route::middleware('role:ADMIN,MANAJER')->group(function (): void {
             Route::post('/categories', [KategoriController::class, 'store']);
             Route::put('/categories/{id}', [KategoriController::class, 'update'])->whereNumber('id');
+            Route::delete('/categories/{id}', [KategoriController::class, 'destroy'])->whereNumber('id');
             Route::post('/items', [BarangController::class, 'store']);
             Route::put('/items/{id}', [BarangController::class, 'update'])->whereNumber('id');
+            Route::delete('/items/{id}', [BarangController::class, 'destroy'])->whereNumber('id');
         });
 
         Route::post('/transactions', [TransaksiController::class, 'store'])
             ->middleware('role:ADMIN,PETUGAS,MANAJER');
+        Route::post('/stocktakes/start', [TransaksiController::class, 'startStocktake'])->middleware('role:ADMIN,PETUGAS,MANAJER');
+        Route::put('/stocktakes/{id}/counts', [TransaksiController::class, 'submitStocktakeCounts'])->whereNumber('id')->middleware('role:ADMIN,PETUGAS,MANAJER');
+        Route::post('/transactions/{id}/post', [TransaksiController::class, 'post'])->whereNumber('id')->middleware('role:ADMIN,PETUGAS,MANAJER');
+        Route::post('/transactions/{id}/cancel-draft', [TransaksiController::class, 'cancelDraft'])->whereNumber('id')->middleware('role:ADMIN,PETUGAS,MANAJER');
     });
 });

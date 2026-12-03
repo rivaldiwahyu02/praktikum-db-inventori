@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
@@ -16,8 +17,10 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         config([
+            'app.env' => 'testing',
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
             'session.driver' => 'array',
@@ -60,10 +63,11 @@ abstract class TestCase extends BaseTestCase
             $table->string('satuan', 20)->default('pcs');
             $table->unsignedInteger('id_kategori');
             $table->decimal('harga', 12, 2)->default(0);
-            $table->integer('stok_awal')->default(0);
-            $table->integer('stok_ditambahkan')->default(0);
-            $table->integer('stok_tersedia')->default(0);
-            $table->integer('stok_minimum')->default(5);
+            $table->decimal('stok_awal', 12, 3)->default(0);
+            $table->decimal('stok_ditambahkan', 12, 3)->default(0);
+            $table->decimal('stok_tersedia', 12, 3)->default(0);
+            $table->decimal('stok_minimum', 12, 3)->default(5);
+            $table->foreign('id_kategori')->references('id_kategori')->on('kategori')->restrictOnDelete()->cascadeOnUpdate();
         });
 
         Schema::create('transaksi', function (Blueprint $table): void {
@@ -73,13 +77,65 @@ abstract class TestCase extends BaseTestCase
             $table->string('jenis', 20);
             $table->unsignedInteger('id_user');
             $table->text('keterangan')->nullable();
+            $table->string('status_posting', 20)->default('DRAFT');
+            $table->dateTime('posted_at')->nullable();
+            $table->unsignedInteger('posted_by')->nullable();
+            $table->string('alasan', 500)->nullable();
+            $table->unsignedInteger('id_transaksi_asal')->nullable();
+            $table->string('payload_hash', 64)->nullable();
+            $table->dateTime('created_at')->nullable();
+            $table->dateTime('updated_at')->nullable();
+            $table->foreign('id_user')->references('id_user')->on('pengguna')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('posted_by')->references('id_user')->on('pengguna')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_transaksi_asal')->references('id_transaksi')->on('transaksi')->restrictOnDelete()->cascadeOnUpdate();
         });
 
         Schema::create('detail_transaksi', function (Blueprint $table): void {
             $table->increments('id_detail');
             $table->unsignedInteger('id_transaksi');
             $table->unsignedInteger('id_barang');
-            $table->integer('jumlah');
+            $table->decimal('jumlah', 12, 3);
+            $table->string('arah_stok', 10)->nullable();
+            $table->unsignedInteger('id_detail_asal')->nullable();
+            $table->string('satuan_snapshot', 20)->nullable();
+            $table->string('kode_barang_snapshot', 30)->nullable();
+            $table->string('nama_barang_snapshot', 120)->nullable();
+            $table->string('kondisi_barang', 20)->nullable();
+            $table->foreign('id_transaksi')->references('id_transaksi')->on('transaksi')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_barang')->references('id_barang')->on('barang')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_detail_asal')->references('id_detail')->on('detail_transaksi')->restrictOnDelete()->cascadeOnUpdate();
+        });
+
+        Schema::create('audit_transaksi', function (Blueprint $table): void {
+            $table->bigIncrements('id_audit');
+            $table->unsignedInteger('id_transaksi');
+            $table->unsignedInteger('id_user')->nullable();
+            $table->string('jenis_event', 40);
+            $table->string('status_sebelum', 20)->nullable();
+            $table->string('status_sesudah', 20)->nullable();
+            $table->string('alasan', 500)->nullable();
+            $table->string('idempotency_key', 100)->unique();
+            $table->dateTime('event_at');
+            $table->foreign('id_transaksi')->references('id_transaksi')->on('transaksi')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_user')->references('id_user')->on('pengguna')->restrictOnDelete()->cascadeOnUpdate();
+        });
+
+        Schema::create('stock_opname_detail', function (Blueprint $table): void {
+            $table->bigIncrements('id_opname_detail');
+            $table->unsignedInteger('id_transaksi');
+            $table->unsignedInteger('id_barang');
+            $table->unsignedInteger('id_detail_transaksi')->nullable()->unique();
+            $table->decimal('saldo_sistem', 12, 3);
+            $table->decimal('jumlah_fisik', 12, 3);
+            $table->string('satuan_snapshot', 20);
+            $table->unsignedInteger('counted_by');
+            $table->dateTime('counted_at');
+            $table->string('alasan', 500)->nullable();
+            $table->unique(['id_transaksi', 'id_barang']);
+            $table->foreign('id_transaksi')->references('id_transaksi')->on('transaksi')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_barang')->references('id_barang')->on('barang')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('id_detail_transaksi')->references('id_detail')->on('detail_transaksi')->restrictOnDelete()->cascadeOnUpdate();
+            $table->foreign('counted_by')->references('id_user')->on('pengguna')->restrictOnDelete()->cascadeOnUpdate();
         });
     }
 }

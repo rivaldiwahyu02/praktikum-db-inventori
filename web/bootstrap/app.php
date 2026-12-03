@@ -72,4 +72,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json(['message' => $exception->getMessage()], 503);
         });
+
+        $exceptions->render(function (App\Exceptions\IdempotencyConflict $exception, Illuminate\Http\Request $request) {
+            if (! $request->expectsJson() && ! $request->is('api/*')) {
+                return null;
+            }
+            return response()->json(['message' => $exception->getMessage()], 409);
+        });
+
+        $exceptions->render(function (App\Exceptions\InventorySchemaUnavailable $exception, Illuminate\Http\Request $request) {
+            if (! $request->expectsJson() && ! $request->is('api/*')) {
+                return null;
+            }
+            return response()->json(['message' => $exception->getMessage()], 503);
+        });
     })->create();

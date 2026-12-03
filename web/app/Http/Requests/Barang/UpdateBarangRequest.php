@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Barang;
 
+use App\Support\StockMinimumRules;
+use App\Models\Barang;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +17,7 @@ class UpdateBarangRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('id');
+        $unit = (string) ($this->input('satuan') ?? (array_key_exists('stok_minimum', $this->all()) ? Barang::query()->whereKey($id)->value('satuan') : ''));
 
         return [
             'kode_barang' => ['sometimes', 'required', 'string', 'max:30', Rule::unique('barang', 'kode_barang')->ignore($id, 'id_barang')],
@@ -22,8 +25,8 @@ class UpdateBarangRequest extends FormRequest
             'satuan' => ['sometimes', 'required', 'string', 'max:20'],
             'id_kategori' => ['sometimes', 'required', 'integer', 'exists:kategori,id_kategori'],
             'harga' => ['sometimes', 'required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
-            // The live database still uses INT(11); accept whole units until the approved DECIMAL change.
-            'stok_minimum' => ['sometimes', 'required', 'integer', 'min:0', 'max:2147483647'],
+            'stok_minimum' => array_merge(['sometimes'], StockMinimumRules::forUnit($unit)),
+            'stok_awal' => ['prohibited'], 'stok_ditambahkan' => ['prohibited'], 'stok_tersedia' => ['prohibited'],
         ];
     }
 }
