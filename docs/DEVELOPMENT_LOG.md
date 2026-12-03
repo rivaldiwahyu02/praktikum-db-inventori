@@ -22,6 +22,31 @@ Temuan penting:
 
 ## Tahap 2 — Persiapan dokumentasi proyek
 
-**Status saat pencatatan:** Sedang dikerjakan. Dokumen teknis, log ini, dan dokumentasi database sedang disusun.
+**Status: Selesai.** Dokumentasi teknis, dokumentasi database, log pengembangan, dan blueprint telah disiapkan.
 
-**Pembaruan penyelesaian:** Tahap 2 selesai setelah ketiga dokumen dimasukkan ke `docs/`. Folder `docs/` dan `BLUEPRINT_STRUKTUR_WEB.md` yang disebutkan sebagai bahan awal tidak ditemukan di repository saat pemeriksaan. Blueprint tidak dibuat atau diubah; ketiadaannya dicatat untuk verifikasi.
+File blueprint `docs/BLUEPRINT_STRUKTUR_WEB_INVENTORI.md` ditambahkan secara manual. Keempat dokumen tersebut telah dimasukkan ke commit `docs: add project blueprint and technical documentation`, lalu commit telah di-push ke `origin/main`.
+
+## Tahap 3 — Instalasi Laravel dan verifikasi koneksi
+
+**Status: Selesai.** Laravel Framework 13.45.0 berhasil diinstal pada folder `web/`.
+
+Lingkungan yang digunakan:
+
+- PHP 8.3.4
+- Composer 2.10.3
+- Node.js 24.14.1
+- npm 11.11.0
+
+Konfigurasi koneksi ke MariaDB berhasil diuji. Database `db_inventori_kolaborasi` berhasil dibaca. Pada tahap ini tidak ada migration atau perubahan struktur database yang dijalankan.
+
+## Tahap 4.1 — Audit skema database untuk Eloquent
+
+**Status: Selesai.** Lima tabel (`kategori`, `pengguna`, `barang`, `transaksi`, dan `detail_transaksi`) beserta relasi antar tabel diaudit dari metadata database aktual.
+
+Trigger `trg_revisi_stok_before_insert` terdeteksi aktif pada `detail_transaksi` untuk `BEFORE INSERT`. Audit mengidentifikasi risiko penghitungan stok ganda apabila Laravel Service dan trigger sama-sama memperbarui stok. Tidak ada tabel atau trigger yang diubah.
+
+## Tahap 4.2 — Implementasi model Eloquent
+
+**Status: Selesai.** Lima model Eloquent dibuat untuk tabel `barang`, `kategori`, `pengguna`, `transaksi`, dan `detail_transaksi`.
+
+Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `tanggal` pada model `Transaksi` berhasil diuji dan menghasilkan objek Carbon. Pemeriksaan data dan relasi database dilakukan secara baca-saja; tidak ada migration atau seeder yang dijalankan.
