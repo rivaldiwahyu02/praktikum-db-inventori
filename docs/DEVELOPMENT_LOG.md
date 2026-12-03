@@ -74,3 +74,12 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Ditemukan potensi ketidaksesuaian kategori dan satuan pada Garam Dapur.
 - Kebutuhan kuantitas pecahan masih perlu dikonfirmasi berdasarkan proses operasional. Presisi final `DECIMAL` belum ditentukan.
 - Laporan audit: `docs/QUANTITY_AND_UNIT_AUDIT.md`.
+
+## Tahap 4.4.2 — Finalisasi aturan kuantitas dan presisi desimal
+
+**Status: Selesai untuk rekomendasi; menunggu konfirmasi keputusan.** Berdasarkan audit kuantitas dan konfirmasi bahwa pecahan dibutuhkan terutama untuk `kg` dan `liter`, dokumen `docs/QUANTITY_RULES.md` disusun sebagai dasar peninjauan.
+
+- Satuan `kg` dan `liter` direkomendasikan menerima pecahan sampai 3 angka desimal; satuan diskret (`pack`, `pcs`, `roll`, `unit`, `tabung`, `botol`, `box`, `kaleng`) direkomendasikan menerima bilangan bulat dengan validasi aplikasi.
+- Rekomendasi awal adalah `DECIMAL(12,3)` secara konsisten untuk `barang.stok_awal`, `stok_ditambahkan`, `stok_tersedia`, `stok_minimum`, dan `detail_transaksi.jumlah`. Ini belum menjadi keputusan final dan tidak mengubah skema.
+- Dampak pada transaksi masuk, keluar, penyesuaian, saldo minimum, dan validasi didokumentasikan. Semantik `PENYESUAIAN`, batas maksimum, presisi final, aturan pembulatan, dan beberapa aturan operasional tetap menunggu konfirmasi.
+- Tidak ada database, migration, trigger, model, atau kode aplikasi yang diubah.
