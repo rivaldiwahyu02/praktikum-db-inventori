@@ -138,3 +138,14 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Dicatat perhatian kompatibilitas: V002 mendefinisikan `CHECK (jumlah > 0)`, dump tidak menampilkan constraint tersebut, dan trigger revisi yang diaudit tidak menangani `PENYESUAIAN`; target nol atau delta bertanda memerlukan verifikasi serta desain terpisah.
 - Kebijakan delta nol, prosedur cut-off, alasan/otorisasi, representasi audit, presisi kuantitas, dan perilaku constraint aktual masih menunggu konfirmasi.
 - Tidak ada kode Laravel, migration, database, trigger, model, atau data barang/transaksi yang diubah.
+
+## Tahap 4.4.6.3 — Analisis kebijakan retur dan transaksi kompensasi
+
+**Status: Selesai untuk analisis dan rekomendasi; keputusan bisnis menunggu konfirmasi.** Dokumen `docs/RETURNS_AND_COMPENSATION_POLICY.md` menganalisis retur dari transaksi `KELUAR`, retur kepada pemasok dari `MASUK`, serta kompensasi penuh dan sebagian.
+
+- Retur pemakai direkomendasikan merujuk transaksi `KELUAR` asal; hanya barang yang diperiksa dan layak yang dapat menambah stok tersedia. Barang rusak/karantina tidak otomatis menambah saldo yang dapat dikeluarkan.
+- Retur pemasok direkomendasikan merujuk penerimaan `MASUK`, dibatasi kuantitas asal yang masih memenuhi syarat, dan mengurangi stok yang benar-benar dikirim kembali.
+- Transaksi posted tetap dipertahankan. Koreksi direkomendasikan sebagai transaksi kompensasi baru yang merujuk asal dan alasan; contoh koreksi dapat memakai kompensasi selisih atau pembalikan penuh lalu transaksi pengganti, tetapi satu pola harus dipilih agar saldo tidak berganda.
+- Audit membedakan field header/detail yang terdokumentasi dari kebutuhan referensi asal, kondisi barang, status, alasan terstruktur, dan kuantitas kumulatif. Idempotensi payload, database transaction, dan `lockForUpdate` direkomendasikan untuk mencegah posting ulang serta benturan bersamaan.
+- Semantik saldo retur/kompensasi, jenis transaksi dan skema referensi, kondisi karantina, batas kelayakan retur, pola koreksi, presisi kuantitas, dan prosedur cutover masih pending.
+- Tidak ada kode Laravel, database, data, migration, trigger, model, atau dokumen kebijakan sebelumnya yang diubah.
