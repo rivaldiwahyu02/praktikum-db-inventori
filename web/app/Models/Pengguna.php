@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Pengguna extends Model
+class Pengguna extends Authenticatable
 {
     protected $table = 'pengguna';
 
@@ -13,11 +13,21 @@ class Pengguna extends Model
 
     public $timestamps = false;
 
+    protected $hidden = [
+        'password_hash',
+        'activation_token_hash',
+    ];
+
     protected $fillable = [
         'nama_lengkap',
         'username',
         'role',
     ];
+
+    public function getAuthPasswordName(): string
+    {
+        return 'password_hash';
+    }
 
     public function transaksi(): HasMany
     {
