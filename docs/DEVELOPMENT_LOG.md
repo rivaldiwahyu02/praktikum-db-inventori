@@ -127,3 +127,14 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Dampak MASUK, KELUAR, PENYESUAIAN, retur, dan kompensasi dijelaskan; definisi final beberapa arus dan agregat masih pending.
 - Makna/tanggal `stok_awal`, fungsi atau deprekasi `stok_ditambahkan`, rumus resmi saldo, retur, reservasi, stok minimum, penyimpanan cache, dan presisi `DECIMAL` memerlukan persetujuan.
 - Tidak ada database, migration, trigger, model, data barang/transaksi, atau kode aplikasi yang diubah.
+
+## Tahap 4.4.6.2 — Finalisasi semantik PENYESUAIAN stok
+
+**Status: Selesai untuk analisis dan rekomendasi; semantik bisnis menunggu konfirmasi.** Dokumen `docs/STOCK_ADJUSTMENT_SEMANTICS.md` menganalisis stock opname dengan jumlah fisik aktual sebagai input dan delta sistem sebagai hasil perhitungan.
+
+- Rekomendasi membedakan penyesuaian positif, negatif, dan nol; jumlah fisik harus nonnegatif, sedangkan delta dihitung dari jumlah fisik dikurangi saldo terkunci.
+- `stok_tersedia` direkomendasikan diperbarui satu kali ke target fisik (atau secara ekuivalen dengan delta, bukan keduanya). `stok_awal`, `stok_ditambahkan`, dan `stok_minimum` tidak berubah otomatis.
+- Informasi audit yang tersedia pada header/detail dibedakan dari saldo sebelum, delta, saldo sesudah, cut-off hitung, alasan terstruktur, dan referensi koreksi yang memerlukan pengembangan lanjutan.
+- Dicatat perhatian kompatibilitas: V002 mendefinisikan `CHECK (jumlah > 0)`, dump tidak menampilkan constraint tersebut, dan trigger revisi yang diaudit tidak menangani `PENYESUAIAN`; target nol atau delta bertanda memerlukan verifikasi serta desain terpisah.
+- Kebijakan delta nol, prosedur cut-off, alasan/otorisasi, representasi audit, presisi kuantitas, dan perilaku constraint aktual masih menunggu konfirmasi.
+- Tidak ada kode Laravel, migration, database, trigger, model, atau data barang/transaksi yang diubah.
