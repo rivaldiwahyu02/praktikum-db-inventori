@@ -170,3 +170,13 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - `DECIMAL(12,3)` tetap provisional. Retur/kompensasi, penyesuaian, autentikasi, kemasan dan atribut audit tambahan hanya menjadi rekomendasi sesuai keputusan bisnis pending.
 - Rencana migrasi mensyaratkan backup yang teruji, inspeksi target, stop-write, cutover `DROP TRIGGER` terhadap trigger aktual yang diverifikasi, rekonsiliasi saldo, serta pemulihan yang tidak mengaktifkan dua penulis bersamaan.
 - Tidak ada database, dump, migration, trigger, model, data, konfigurasi, atau kode aplikasi yang diubah; tidak ada SQL, migration, atau seeder yang dijalankan.
+
+## Tahap 4.4.8 — Verifikasi metadata database aktif
+
+**Status: Selesai; pemeriksaan read-only berhasil pada MariaDB aktif.** Laravel terhubung ke `db_inventori_kolaborasi` pada MariaDB `10.4.32-MariaDB`. Hasil rinci dicatat di `docs/DATABASE_LIVE_VERIFICATION.md`.
+
+- Metadata aktif mengonfirmasi lima tabel menggunakan InnoDB; tipe kuantitas tetap `INT(11)`, tidak ada CHECK pada `SHOW CREATE TABLE`, dan aksi FK aktif meliputi RESTRICT serta CASCADE sesuai rincian laporan.
+- Satu trigger aktif `trg_revisi_stok_before_insert` mengubah saldo untuk MASUK/KELUAR; tidak ada trigger lain yang ditemukan. Cutover belum dilakukan.
+- Data: kategori 18, pengguna 4, barang 79, transaksi 2, detail_transaksi 27; tidak ditemukan kuantitas negatif/NULL/pecahan atau orphan FK. Rekonsiliasi snapshot stok_awal + MASUK - KELUAR cocok pada 79 barang; stok_ditambahkan cocok dengan agregat MASUK.
+- Tabel pendukung Laravel yang diperiksa, termasuk `migrations`, belum tersedia pada schema aktif. Pemeriksaan live ini memperjelas temuan gap analysis, tetapi tidak menyetujui perubahan skema atau keputusan bisnis.
+- Tidak ada database, aplikasi, migration, seeder, trigger, data, model, konfigurasi, atau kode yang diubah; tidak ada query tulis yang dijalankan.
