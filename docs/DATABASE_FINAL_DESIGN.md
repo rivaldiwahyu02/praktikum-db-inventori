@@ -7,7 +7,7 @@
 
 Dokumen ini menetapkan rancangan target konseptual untuk backend Laravel 13 pada `web/`, berdasarkan SQL dump, V001â€“V004, model Eloquent, blueprint, `DATABASE_GAP_ANALYSIS.md`, dan seluruh kebijakan terdahulu. Audit kali ini memeriksa berkas repository; struktur database aktif, trigger, CHECK, engine, serta aksi FK **belum diverifikasi ulang melalui koneksi live**.
 
-Klasifikasi: **EXISTING** = tertulis di dump/aplikasi; **FINAL RECOMMENDATION** = pilihan teknis yang disarankan; **NEEDS BUSINESS APPROVAL** = keputusan aturan bisnis belum disetujui; **DEFERRED** = kebutuhan fitur yang bisa ditunda. Tipe `DECIMAL(12,3)` di bawah adalah rekomendasi sementara, bukan presisi final.
+Klasifikasi: **EXISTING** = tertulis di dump/aplikasi; **FINAL RECOMMENDATION** = pilihan teknis yang disarankan; **NEEDS BUSINESS APPROVAL** = keputusan aturan bisnis belum disetujui; **DEFERRED** = kebutuhan fitur yang bisa ditunda. Setelah analisis Fase 2, `DECIMAL(12,3)` menjadi rekomendasi teknis baseline final; penerapan tetap menunggu persetujuan perubahan dan konfirmasi rentang/pembulatan operasional.
 
 ## 2. Ringkasan rekomendasi arsitektur
 
@@ -17,6 +17,7 @@ Klasifikasi: **EXISTING** = tertulis di dump/aplikasi; **FINAL RECOMMENDATION** 
 - Transaksi posted immutable. Koreksi/retur adalah transaksi baru dengan relasi sumber dan audit; tidak menghapus atau mengedit asal.
 - Laravel Service menjadi satu-satunya penulis saldo hanya setelah cutover trigger yang telah ditinjau, didokumentasikan, dan diverifikasi.
 - Pertahankan Eloquent model yang sudah ada; perubahan konfigurasi auth, casts/validasi kuantitas, dan fillable saldo memerlukan desain implementasi terpisah.
+- Pilih satu enum `transaksi.jenis` untuk enam event inventori yang terkontrol karena semua berbagi identitas, tanggal, pengguna, nomor unik, status, dan audit header. Simpan dampak saldo terpisah pada `detail_transaksi.arah_stok`; ini menangani retur layak/rusak tanpa memaksakan satu tanda pada seluruh jenis. Tabel event/pergerakan terpisah baru dievaluasi bila event berkembang dinamis.
 
 ## 3. ERD yang direkomendasikan
 
@@ -60,8 +61,8 @@ Relasi: hasMany `barang`. Dump menyatakan InnoDB. Tidak ada timestamps. CHECK ti
 | `nama_lengkap` | `VARCHAR(100) NOT NULL` | Nama tampilan. |
 | `username` | `VARCHAR(50) NOT NULL` | UNIQUE; identitas login yang sudah tersedia. |
 | `role` | `ENUM('ADMIN','PETUGAS','MANAJER') NOT NULL DEFAULT 'PETUGAS'` | Role tersedia; otorisasi ditetapkan di aplikasi. |
-| `password` | `VARCHAR(255) NOT NULL` setelah backfill | `[usulan]` hash password Laravel; jangan menyimpan teks biasa. Wajib sebelum akun dapat login. |
-| `is_active` | `BOOLEAN NOT NULL DEFAULT TRUE` | `[usulan]` blokir login akun nonaktif tanpa menghapus histori. |
+| `password_hash` | `VARCHAR(255) NULL` | `[usulan]` hash password Laravel; jangan menyimpan teks biasa. NULL sampai enrollment akun. |
+| `status_akun` | `ENUM('PENDING','AKTIF','NONAKTIF') NOT NULL DEFAULT 'PENDING'` | `[usulan]` akun lama tidak otomatis dapat login sebelum enrollment. |
 | `remember_token` | `VARCHAR(100) NULL` | `[usulan/deferred]` hanya bila fitur remember-me dipakai. |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | `[deferred]` metadata CRUD, bukan audit transaksi. |
 
@@ -93,10 +94,10 @@ Usulan ini membuat aturan satuan eksplisit dibanding `barang.satuan VARCHAR(20)`
 | `satuan` | `VARCHAR(20) NOT NULL DEFAULT 'pcs'` pada schema lama | EXISTING; kandidat FK `kode_satuan` jika katalog satuan disetujui. Jangan hapus sebelum data dimigrasikan dan direkonsiliasi. |
 | `id_kategori` | `INT(11) NOT NULL` | FK ke `kategori.id_kategori`. |
 | `harga` | `DECIMAL(12,2) NOT NULL DEFAULT 0.00` | Harga kini; basis (per satuan/kemasan) perlu dikonfirmasi. |
-| `stok_awal` | `DECIMAL(12,3) NOT NULL DEFAULT 0` sementara | Baseline kuantitas bertanggal; tipe target provisional dan makna/tanggal efektif pending. |
-| `stok_ditambahkan` | `DECIMAL(12,3) NOT NULL DEFAULT 0` sementara | Legacy/agregat kompatibilitas; bukan tambahan kedua terhadap saldo. Perlakuan akhir pending. |
-| `stok_tersedia` | `DECIMAL(12,3) NOT NULL DEFAULT 0` sementara | Saldo berjalan/cache. Hanya Service menulis setelah cutover. |
-| `stok_minimum` | `DECIMAL(12,3) NOT NULL DEFAULT 5` sementara | Ambang pengadaan dalam satuan stok yang sama. |
+| `stok_awal` | `DECIMAL(12,3) NOT NULL DEFAULT 0` rekomendasi baseline | Baseline kuantitas bertanggal; makna/tanggal efektif masih pending. |
+| `stok_ditambahkan` | `DECIMAL(12,3) NOT NULL DEFAULT 0` rekomendasi baseline | Legacy/agregat kompatibilitas; bukan tambahan kedua terhadap saldo. Perlakuan akhir pending. |
+| `stok_tersedia` | `DECIMAL(12,3) NOT NULL DEFAULT 0` rekomendasi baseline | Saldo berjalan/cache. Hanya Service menulis setelah cutover. |
+| `stok_minimum` | `DECIMAL(12,3) NOT NULL DEFAULT 5` rekomendasi baseline | Ambang pengadaan dalam satuan stok yang sama. |
 | `created_at`, `updated_at` | `TIMESTAMP NULL` | `[deferred]` katalog CRUD jika diperlukan. |
 | `jenis_pengelolaan_stok` | kandidat enum langsung/kemasan | `[deferred]` hanya bila fitur kemasan disetujui. |
 | kapasitas/satuan kapasitas | tipe desimal dan FK satuan | `[deferred]` kapasitas produk yang terverifikasi; perlu versi/snapshot historis. |
@@ -110,14 +111,14 @@ PK: `id_barang`; UNIQUE: `kode_barang`; FK: kategori dan, jika disetujui, satuan
 | `id_transaksi` | `INT(11) NOT NULL` | PK auto increment. |
 | `nomor_transaksi` | `VARCHAR(40) NOT NULL` | UNIQUE; kunci bisnis/idempotensi awal. |
 | `tanggal` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | EXISTING; tanggal operasional dokumen. |
-| `jenis` | enum diperluas setelah persetujuan | Nilai lama MASUK/KELUAR/PENYESUAIAN; kandidat event retur/kompensasi. |
+| `jenis` | enum diperluas setelah persetujuan | Nilai lama MASUK/KELUAR/PENYESUAIAN; rekomendasi menambah RETUR_DARI_PENGGUNA, RETUR_KE_PEMASOK, KOMPENSASI. |
 | `id_user` | `INT(11) NOT NULL` | FK `pengguna`; pertahankan sebagai pembuat/pelaku utama. |
 | `keterangan` | `TEXT NULL` | EXISTING; teks tambahan, bukan satu-satunya field audit. |
-| `status` | `ENUM('DRAFT','POSTED') NOT NULL DEFAULT 'DRAFT'` usulan | Posting adalah titik immutable; draf belum memengaruhi saldo. Status void/cancelled tidak menggantikan kompensasi posted. |
+| `status_posting` | `ENUM('DRAFT','POSTED','DIBATALKAN') NOT NULL DEFAULT 'DRAFT'` usulan | Posting adalah titik immutable; DRAFT belum memengaruhi saldo; DIBATALKAN hanya untuk draft. |
 | `posted_at` | `DATETIME NULL` | Waktu posting aktual. |
 | `posted_by` | `INT(11) NULL` FK pengguna | Pengguna yang melakukan posting bila berbeda dari pembuat. |
 | `approved_by` | `INT(11) NULL` FK pengguna | `[deferred/approval]` hanya jika maker-checker diwajibkan. |
-| `reason` | `VARCHAR(500) NULL` atau teks | Alasan terstruktur/wajib menurut jenis; aturan wajib pending. |
+| `alasan` | `VARCHAR(500) NULL` | Alasan terstruktur/wajib menurut jenis; aturan wajib pending. |
 | `id_transaksi_asal` | `INT(11) NULL` self-FK | Hubungan retur/kompensasi ke transaksi sumber. Untuk koreksi parsial, detail juga harus menunjuk detail asal. |
 | `created_at`, `updated_at` | `DATETIME NULL` | Siklus draf; `updated_at` tidak boleh dipakai untuk mengedit isi POSTED. |
 
@@ -130,13 +131,17 @@ Relasi: belongsTo pembuat/poster/approver; hasMany detail; nullable self-referen
 | `id_detail` | `INT(11) NOT NULL` | PK auto increment. |
 | `id_transaksi` | `INT(11) NOT NULL` | FK ke header; dump memakai `ON DELETE CASCADE`, target harus melindungi posted. |
 | `id_barang` | `INT(11) NOT NULL` | FK ke barang. |
-| `jumlah` | `DECIMAL(12,3) NOT NULL` provisional, positif | Magnitudo pergerakan dalam satuan barang; presisi belum final. |
-| `arah_stok` | `ENUM('TAMBAH','KURANG') NOT NULL` usulan | Tanda ledger eksplisit untuk adjustment/kompensasi; MASUK/KELUAR divalidasi konsisten oleh Service. |
+| `jumlah` | `DECIMAL(12,3) NOT NULL` rekomendasi baseline, positif | Magnitudo pergerakan dalam satuan barang; validasi pecahan mengikuti satuan. |
+| `arah_stok` | `ENUM('TAMBAH','KURANG') NULL` usulan | Tanda ledger eksplisit untuk gerakan stok; NULL hanya untuk detail tanpa dampak saldo seperti retur rusak/karantina atau baris legacy belum terpetakan. Service memvalidasi arah menurut jenis. |
 | `id_detail_asal` | `INT(11) NULL` self-FK | Detail sumber untuk batas retur/kompensasi per baris. |
-| `satuan_snapshot` | `VARCHAR(20) NULL` | `[deferred/strongly recommended]` satuan saat posting agar laporan lama tidak berubah bila master satuan berubah. |
-| `kondisi_retur` | enum NULL | `[deferred]` hanya event retur: LAYAK/KARANTINA/RUSAK setelah istilah bisnis disetujui. |
+| `satuan_snapshot` | `VARCHAR(20) NULL` | Satuan saat posting agar laporan lama tidak berubah bila master satuan berubah; NULL untuk data historis tanpa snapshot. |
+| `kode_barang_snapshot` | `VARCHAR(30) NULL` | Usulan snapshot identitas untuk audit jika kode barang dapat berubah; NULL untuk histori lama. |
+| `nama_barang_snapshot` | `VARCHAR(120) NULL` | Usulan snapshot nama untuk audit agar label histori tidak mengikuti perubahan master; NULL untuk histori lama. |
+| `kondisi_barang` | `ENUM('LAYAK','KARANTINA','RUSAK') NULL` | Hanya relevan pada retur; enum/semantik final memerlukan persetujuan. |
 
 FK detailâ†’transaksi, detailâ†’barang, dan self-FK asal. Detail berulang tetap boleh atau ditolak hanya setelah keputusan; unique `(id_transaksi,id_barang)` tidak ditambahkan pada rancangan ini karena kebutuhan pemisahan baris belum diputuskan. Service tetap mengagregasi total per barang untuk cek saldo. CHECK `jumlah > 0` harus diverifikasi pada target dan dirancang ulang konsisten dengan nilai positif serta arah terpisah.
+
+Snapshot satuan direkomendasikan untuk semua detail baru. Snapshot kode/nama barang direkomendasikan jika master dapat diedit dan laporan harus mempertahankan identitas saat posting; histori lama dibiarkan NULL. Snapshot harga ditunda karena skema transaksi inventori saat ini tidak menyimpan harga baris dan belum dipastikan bahwa laporan nilai historis termasuk kebutuhan.
 
 ### 4.7 `stock_opname_detail` â€” tabel baru, NEEDS BUSINESS APPROVAL atas alurnya
 
@@ -146,18 +151,18 @@ FK detailâ†’transaksi, detailâ†’barang, dan self-FK asal. Detail berul
 | `id_transaksi` | `INT(11) NOT NULL` | FK ke transaksi PENYESUAIAN/stock opname. |
 | `id_barang` | `INT(11) NOT NULL` | FK barang; satu baris per barang per sesi. |
 | `id_detail_transaksi` | `INT(11) NULL` | UNIQUE nullable FK ke pergerakan penyesuaian; kosong untuk delta nol bila no-op dicatat. |
-| `saldo_sistem` | `DECIMAL(12,3) NOT NULL` provisional | Saldo terkunci sebagai basis pada waktu opname. |
-| `jumlah_fisik` | `DECIMAL(12,3) NOT NULL` provisional | Hasil hitung, `>= 0`; boleh nol. |
+| `saldo_sistem` | `DECIMAL(12,3) NOT NULL` rekomendasi baseline | Saldo terkunci sebagai basis pada waktu opname. |
+| `jumlah_fisik` | `DECIMAL(12,3) NOT NULL` rekomendasi baseline | Hasil hitung, `>= 0`; boleh nol. |
 | `satuan_snapshot` | `VARCHAR(20) NOT NULL` | Satuan yang dipakai dalam hitung. |
 | `counted_by` | `INT(11) NOT NULL` FK pengguna | Petugas penghitung. |
 | `counted_at` | `DATETIME NOT NULL` | Waktu/cut-off hitung. |
 | `reason` | `VARCHAR(500) NULL` | Alasan/catatan jika dipersyaratkan. |
 
-UNIQUE `(id_transaksi,id_barang)` mencegah hitung ganda item yang sama pada satu sesi. Delta adalah `jumlah_fisik - saldo_sistem`; Service membuat detail pergerakan magnitudo `ABS(delta)` dan arah sesuai tanda, atau tidak membuat pergerakan untuk delta nol. Apakah event nol disimpan dan apakah hasil hitung fisik menjadi jenis transaksi/record tersendiri **NEEDS BUSINESS APPROVAL**. Presisi provisional mengikuti keputusan kuantitas, bukan final.
+UNIQUE `(id_transaksi,id_barang)` mencegah hitung ganda item yang sama pada satu sesi. Delta adalah `jumlah_fisik - saldo_sistem`; Service membuat detail pergerakan magnitudo `ABS(delta)` dan arah sesuai tanda, atau tidak membuat pergerakan untuk delta nol. Apakah event nol disimpan dan apakah hasil hitung fisik menjadi jenis transaksi/record tersendiri **NEEDS BUSINESS APPROVAL**. Tipe kuantitas `DECIMAL(12,3)` mengikuti rekomendasi baseline; aturan rentang/pembulatan tetap memerlukan persetujuan.
 
 ### 4.8 `satuan` kemasan, histori kapasitas, dan tabel tambahan â€” DEFERRED
 
-Untuk fitur kemasan, evaluasi tabel spesifikasi versi (misalnya `spesifikasi_kemasan`: barang, versi, kapasitas, FK satuan kapasitas, tanggal berlaku, sumber/verifikator) dan snapshot versi pada detail transaksi. Untuk isi parsial, perlu model saldo isi/kemasan terbuka tersendiri. Jangan menambah tabel tersebut untuk V1 sebelum pengguna menyetujui kemasan, variasi, isi parsial, dan konversi. `DECIMAL(12,3)` tetap provisional.
+Untuk fitur kemasan, evaluasi tabel spesifikasi versi (misalnya `spesifikasi_kemasan`: barang, versi, kapasitas, FK satuan kapasitas, tanggal berlaku, sumber/verifikator) dan snapshot versi pada detail transaksi. Untuk isi parsial, perlu model saldo isi/kemasan terbuka tersendiri. Jangan menambah tabel tersebut untuk V1 sebelum pengguna menyetujui kemasan, variasi, isi parsial, dan konversi. `DECIMAL(12,3)` adalah rekomendasi kuantitas teknis; rentang/pembulatan operasional dan persetujuan perubahan tetap pending.
 
 ## 5. Relasi dan aturan integritas
 
@@ -220,3 +225,17 @@ Rollback trigger tidak otomatis aman: jika perlu pemulihan, hentikan Service dan
 - Perubahan satuan/kapasitas dapat mengubah arti histori jika tidak ada snapshot.
 
 Dokumen ini adalah desain teknis untuk review, bukan migration atau keputusan bisnis final.
+
+## Addendum Fase 2 — Baseline teknis final untuk review
+
+**Status:** rekomendasi teknis disusun; belum menjadi persetujuan perubahan produksi. Addendum ini melengkapi keputusan dan verifikasi setelah dokumen awal, tanpa menghapus catatan historis yang saat itu masih belum diverifikasi.
+
+- Verifikasi metadata aktif Tahap 4.4.8 (`docs/DATABASE_LIVE_VERIFICATION.md`) kemudian mengonfirmasi MariaDB 10.4.32, lima tabel InnoDB, kuantitas `INT(11)`, tanpa CHECK aktif yang terlihat, trigger aktif `trg_revisi_stok_before_insert`, dan belum adanya tabel `migrations` Laravel. Temuan lama yang menyebut status live belum diketahui adalah catatan historis; untuk baseline terkini gunakan hasil live verification ini dan ulangi preflight sebelum perubahan.
+- Rekomendasi teknis kuantitas: `DECIMAL(12,3)` seragam pada `barang.stok_awal`, `stok_ditambahkan`, `stok_tersedia`, `stok_minimum`, `detail_transaksi.jumlah`, dan jumlah stock opname. Presisi ini menyediakan tiga angka pecahan dan sembilan digit integer; validasi aplikasi tetap menolak pecahan untuk satuan diskret. Batas maksimum domain, kebijakan pembulatan, dan persetujuan bisnis masih harus dikonfirmasi. MariaDB mendukung DECIMAL fixed-point dan CHECK enforcement pada versi target, tetapi definisi aktual wajib diuji pada clone 10.4.32: [DECIMAL](https://mariadb.com/docs/server/reference/data-types/numeric-data-types/decimal), [constraints](https://mariadb.com/docs/server/reference/sql-statements/data-definition/constraint).
+- Model transaksi mengusulkan ledger detail positif dengan `arah_stok` eksplisit; saldo `stok_tersedia` hanya berubah sekali per posting atomik oleh Laravel Service. `stok_awal` menjadi baseline; `stok_ditambahkan` tidak ikut ditambahkan lagi dalam rumus saldo dan pasca-cutover tidak otomatis diperbarui sampai fungsi bisnisnya disetujui. Aturan arah retur, kompensasi, dan stock opname harus mengikuti kebijakan yang disetujui.
+- Jenis header yang diusulkan: `MASUK`, `KELUAR`, `PENYESUAIAN`, `RETUR_DARI_PENGGUNA`, `RETUR_KE_PEMASOK`, `KOMPENSASI`, dengan status `DRAFT`, `POSTED`, atau `DIBATALKAN` (pembatalan hanya untuk draft). Detail posted tidak diedit/dihapus; koreksi memakai transaksi baru ber-referensi asal. Skema usulan, batas validasi lintas baris, status retur, kondisi barang, dan autentikasi tetap memerlukan persetujuan bisnis.
+- Paket SQL manual yang belum dieksekusi berada di `web/database/manual_migrations/`. Urutannya: preflight read-only; expand schema tanpa menghapus trigger; backfill eksplisit hanya untuk transaksi aktif ID 1 (`MASUK`) dan ID 2 (`KELUAR`); finalisasi constraint; validasi pasca-perubahan; gerbang cutover read-only; `DROP TRIGGER` terpisah terhadap trigger aktual yang diverifikasi; lalu rencana pemulihan yang default-nya diagnostik saja.
+- Backfill tidak mengubah saldo. `posted_at`, `posted_by`, hash, snapshot satuan, asal transaksi lama, dan keadaan historis lain yang tidak direkam tetap NULL. Jika jumlah/jenis transaksi berubah, ada transaksi tak terpetakan, constraint atau FK berbeda, trigger ekstra, atau rekonsiliasi gagal, hentikan rencana dan petakan ulang; jangan menebak.
+- Tabel Laravel `users` tidak ditambahkan pada desain ini; usulan autentikasi memperluas `pengguna`, tetapi enrollment/password/reset dan peran masih pending. Karena tabel ledger migration Laravel tidak ada pada verifikasi live, jangan menjalankan migration scaffold secara buta. Adopsi schema existing harus memakai baseline assertion/no-op yang ditinjau dan pencatatan migration terkontrol, bukan CREATE ulang lima tabel.
+
+SQL yang disediakan adalah artefak rancangan untuk review, bukan persetujuan cutover. Tidak ada perintah SQL, migration, seeder, atau perubahan database yang dijalankan pada Fase 2 ini.

@@ -43,7 +43,7 @@ Urutan aktual dan cakupan migration masih harus disesuaikan dengan keputusan pad
 
 ### Tahap 1 â€” Persetujuan desain
 
-Selesaikan persetujuan: integrasi auth ke `pengguna`; presisi/range/rounding; semantik baseline, `stok_ditambahkan`, saldo, adjustment; jenis event retur/kompensasi; status POSTED; kondisi karantina; relasi asal; dan field audit wajib. Item kemasan/harga historis hanya masuk bila scope disetujui.
+Selesaikan persetujuan: integrasi auth ke `pengguna`; batas rentang/pembulatan dan unit pecahan untuk baseline `DECIMAL(12,3)`; semantik baseline, `stok_ditambahkan`, saldo, adjustment; jenis event retur/kompensasi; status POSTED; kondisi karantina; relasi asal; dan field audit wajib. Item kemasan/harga historis hanya masuk bila scope disetujui.
 
 Tanpa persetujuan untuk suatu fitur, jangan menambahkan skema spekulatif untuk fitur itu. Fitur baca yang tidak bergantung pada perubahan dapat berjalan terpisah.
 
@@ -64,7 +64,7 @@ Tanpa persetujuan untuk suatu fitur, jangan menambahkan skema spekulatif untuk f
 ### Tahap 4 â€” Kuantitas dan aturan saldo (bila disetujui)
 
 - Analisis nilai maksimum, minimum, representasi pecahan dan format seluruh kolom: empat saldo barang serta `detail_transaksi.jumlah`; cek semua tempat di aplikasi, export/import, trigger, query dan test.
-- Tetapkan presisi/skala final berdasarkan unit dan kebutuhan. `DECIMAL(12,3)` hanya kandidat. Jangan mengubah hanya sebagian kolom sehingga ledger dan saldo memakai skala berbeda.
+- Gunakan baseline teknis `DECIMAL(12,3)` secara konsisten pada seluruh kuantitas yang saling terkait; konfirmasi persetujuan implementasi, rentang maksimum, pembulatan, dan validasi unit berdasarkan proses operasional. Jangan mengubah hanya sebagian kolom sehingga ledger dan saldo memakai skala berbeda.
 - Simulasikan konversi INTâ†’DECIMAL pada restore; bandingkan jumlah baris, min/max, nilai setiap barang, agregat detail, saldo hasil ledger, overflow/rounding, default, indeks dan CHECK.
 - Periksa seluruh CHECK aktual. Sesuaikan aturan positif/arah sehingga jumlah detail tetap positif dan adjustment fisik nol dapat dicatat melalui struktur yang disetujui.
 - `stok_awal` diberi tanggal efektif/baseline yang disepakati; `stok_ditambahkan` tidak dihapus atau dijadikan komponen saldo tanpa keputusan. Saldo berjalan harus direkonsiliasi sebelum dan setelah konversi.
@@ -117,7 +117,7 @@ Pengujian tersebut adalah rencana dan tidak dijalankan pada tahap dokumentasi in
 ## 6. Risiko dan keputusan pending
 
 - Akurasi status, engine, CHECK, FK, trigger, dan migration ledger live belum dipastikan dalam tahap ini.
-- Presisi `DECIMAL`, unit yang menerima pecahan, cara migrasi data, semantik saldo/adjustment, auth provider/reset, jenis retur/kompensasi, status dan audit tetap menunggu persetujuan.
+- Skala teknis `DECIMAL(12,3)` direkomendasikan; batas maksimum, pembulatan, unit yang menerima pecahan, dan persetujuan perubahan tetap pending bersama cara migrasi data, semantik saldo/adjustment, auth provider/reset, jenis retur/kompensasi, status dan audit.
 - DDL dapat mengunci tabel atau melakukan implicit commit; ukuran dataset dan durasi downtime perlu diukur pada restore/staging.
 - Backup yang tidak dapat direstore, writer tersembunyi, atau saldo yang tidak dapat direkonsiliasi adalah kondisi stop.
 - Mengubah enum, FK cascade, CHECK, atau tipe kolom dapat memengaruhi aplikasi/trigger/query lama; setiap perubahan harus diuji terpisah.
@@ -125,3 +125,15 @@ Pengujian tersebut adalah rencana dan tidak dijalankan pada tahap dokumentasi in
 ## 7. Batas rencana
 
 Dokumen ini adalah runbook konseptual. Tidak ada database, dump, migration, trigger, model, data atau kode yang diubah. Tidak ada SQL, migration atau seeder dijalankan. Setiap langkah operasional memerlukan change review dan persetujuan sesuai workflow proyek.
+
+## Addendum Fase 2 — Artefak migrasi manual dan baseline Laravel
+
+Rencana ini kini memiliki draft SQL berurutan di `web/database/manual_migrations/`. File bernomor `001`–`008` membagi preflight read-only, perubahan schema expand, backfill legacy eksplisit, finalisasi constraint, validasi read-only, gerbang cutover read-only, penghapusan trigger yang disetujui, serta diagnostik/pemulihan. File-file tersebut **belum dijalankan** dan tetap perlu diuji pada clone staging yang dipulihkan dari backup.
+
+Baseline teknis draft merekomendasikan `DECIMAL(12,3)` untuk semua kuantitas saldo, jumlah detail, dan stock opname; validasi satuan diskret dilakukan pada aplikasi. Ini menggantikan ketidakpastian teknis sebelumnya sebagai rekomendasi, tetapi persetujuan bisnis untuk presisi, batas domain, pembulatan, autentikasi, status, jenis transaksi, retur, dan audit tetap diperlukan.
+
+Backfill sengaja terbatas pada fakta live yang telah diverifikasi: transaksi ID 1 adalah `MASUK` (10 detail) dan ID 2 adalah `KELUAR` (17 detail). Arah detail ditetapkan berdasarkan jenis dan saldo tidak diperbarui. Waktu posting historis, poster, hash payload, snapshot satuan, serta referensi asal yang tidak tercatat dibiarkan NULL. Jika data aktual menyimpang, hentikan dan buat pemetaan baru yang ditinjau; jangan meneruskan DDL finalisasi.
+
+Database aktif pada verifikasi Tahap 4.4.8 belum memiliki tabel `migrations` Laravel. Sebelum migrasi aplikasi, lakukan pemeriksaan tabrakan terhadap semua migration scaffold (termasuk `users`, cache, queue, sessions); jangan menjalankan `migrate:fresh`, `db:wipe`, atau migration bawaan secara langsung. Strategi yang direkomendasikan adalah schema assertion/baseline migration yang ditinjau untuk tabel existing, lalu pendaftaran ledger Laravel secara terkontrol setelah objek target dan backup diverifikasi. Tidak ada implementasi PHP migration pada tahap ini.
+
+Untuk penerapan target, hentikan seluruh jalur tulis sebelum perubahan schema/backfill; pertahankan stop-write selama expand, pemetaan, validasi, dan cutover. Cutover tetap langkah manual terpisah. Hanya setelah backup teruji, preflight lolos, schema/data tervalidasi, persetujuan eksplisit, dan identitas trigger aktual diperiksa, operator dapat meninjau DDL `DROP TRIGGER`. Tidak ada mekanisme disable/re-enable yang diasumsikan dan dua penulis saldo tidak boleh hidup bersamaan. Artefak rollback default hanya diagnostik; setelah ada data format baru gunakan forward-fix atau restore/replay yang direncanakan, bukan penghapusan otomatis.
