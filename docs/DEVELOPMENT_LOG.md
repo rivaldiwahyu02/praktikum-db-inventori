@@ -149,3 +149,24 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Audit membedakan field header/detail yang terdokumentasi dari kebutuhan referensi asal, kondisi barang, status, alasan terstruktur, dan kuantitas kumulatif. Idempotensi payload, database transaction, dan `lockForUpdate` direkomendasikan untuk mencegah posting ulang serta benturan bersamaan.
 - Semantik saldo retur/kompensasi, jenis transaksi dan skema referensi, kondisi karantina, batas kelayakan retur, pola koreksi, presisi kuantitas, dan prosedur cutover masih pending.
 - Tidak ada kode Laravel, database, data, migration, trigger, model, atau dokumen kebijakan sebelumnya yang diubah.
+
+## Tahap 4.4.6.4 — Database gap analysis
+
+**Status: Selesai untuk audit berkas dan rekomendasi; perubahan skema dan keputusan bisnis belum disetujui.** Dokumen `docs/DATABASE_GAP_ANALYSIS.md` membandingkan SQL dump, migration praktikum, model Laravel, scaffold, blueprint, dan kebijakan inventori.
+
+- Dump mencantumkan lima tabel inti, relasi FK, unique key, enum role/jenis, serta trigger `trg_revisi_stok_before_insert`; kuantitas saldo/detail masih `INT(11)`. Dump tidak menampilkan CHECK yang dicantumkan V001–V002.
+- Perbedaan riwayat trigger V003/V004 dengan dump dicatat; metadata database aktif perlu diverifikasi sebelum cutover. Tahap ini mengaudit berkas dan tidak melakukan introspeksi live.
+- Lima model Eloquent tersedia. Autentikasi scaffold masih memakai `User`/tabel `users`, sedangkan tabel `pengguna` tidak memiliki password/hash atau status akun.
+- Status posting, referensi asal retur/kompensasi, kondisi/karantina, autentikasi, audit terstruktur, kuantitas DECIMAL, dan kebutuhan laporan diklasifikasikan menurut prioritas fitur.
+- `DECIMAL(12,3)` tetap rekomendasi belum final; kapasitas kemasan dan harga historis hanya diperlukan bila fitur terkait disetujui.
+- Tidak ada database, migration, trigger, model, data, konfigurasi, atau kode aplikasi yang diubah; tidak ada SQL, migration, atau seeder yang dijalankan.
+
+## Tahap 4.4.7 — Finalisasi desain database inventori
+
+**Status: Selesai sebagai rancangan untuk ditinjau; keputusan bisnis dan perubahan skema belum disetujui atau diterapkan.** Dokumen `docs/DATABASE_FINAL_DESIGN.md` menyusun data dictionary dan ERD konseptual; `docs/DATABASE_MIGRATION_PLAN.md` mencatat persiapan, validasi, cutover, serta pemulihan.
+
+- Rancangan mempertahankan lima tabel existing, mengusulkan integrasi Laravel Authentication ke `pengguna`, dan memperlakukan detail posted sebagai ledger dengan arah pergerakan eksplisit. Status posted, relasi sumber, audit stock opname, dan katalog satuan ditandai menurut prioritas/persetujuan.
+- Dicatat konflik dump–migration terkait CHECK, foreign key delete actions, engine, dan trigger V003/V004; kondisi database aktif belum diverifikasi ulang pada tahap ini.
+- `DECIMAL(12,3)` tetap provisional. Retur/kompensasi, penyesuaian, autentikasi, kemasan dan atribut audit tambahan hanya menjadi rekomendasi sesuai keputusan bisnis pending.
+- Rencana migrasi mensyaratkan backup yang teruji, inspeksi target, stop-write, cutover `DROP TRIGGER` terhadap trigger aktual yang diverifikasi, rekonsiliasi saldo, serta pemulihan yang tidak mengaktifkan dua penulis bersamaan.
+- Tidak ada database, dump, migration, trigger, model, data, konfigurasi, atau kode aplikasi yang diubah; tidak ada SQL, migration, atau seeder yang dijalankan.
