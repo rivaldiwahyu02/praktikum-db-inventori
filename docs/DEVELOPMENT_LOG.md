@@ -83,3 +83,13 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Rekomendasi awal adalah `DECIMAL(12,3)` secara konsisten untuk `barang.stok_awal`, `stok_ditambahkan`, `stok_tersedia`, `stok_minimum`, dan `detail_transaksi.jumlah`. Ini belum menjadi keputusan final dan tidak mengubah skema.
 - Dampak pada transaksi masuk, keluar, penyesuaian, saldo minimum, dan validasi didokumentasikan. Semantik `PENYESUAIAN`, batas maksimum, presisi final, aturan pembulatan, dan beberapa aturan operasional tetap menunggu konfirmasi.
 - Tidak ada database, migration, trigger, model, atau kode aplikasi yang diubah.
+
+## Tahap 4.4.3 — Perancangan aturan satuan kemasan dan konversi kapasitas
+
+**Status: Selesai untuk rancangan konseptual; keputusan operasional menunggu konfirmasi.** Dokumen `docs/PACKAGING_AND_UNIT_CONVERSION.md` disusun untuk membedakan satuan stok dari kapasitas isi barang.
+
+- Rancangan membedakan barang bersatuan langsung (misalnya tepung dalam kg, susu curah dalam liter, dan telur dalam pcs) dari barang berbasis kemasan (misalnya galon, tabung LPG, dan botol minyak).
+- Total kapasitas isi dihitung sebagai jumlah kemasan dikali kapasitas per kemasan. Angka contoh kapasitas harus diverifikasi dari spesifikasi barang; contoh LPG 3 kg merujuk pada berat bersih isi gas, bukan berat tabung.
+- Stok kemasan direkomendasikan berupa bilangan bulat. Kapasitas isi dapat menggunakan `DECIMAL` dengan presisi yang masih menunggu keputusan. Pemakaian sebagian isi tidak otomatis mengurangi jumlah kemasan; pencatatan isi parsial merupakan fitur terpisah.
+- Atribut data yang diusulkan bersifat konseptual, bukan perubahan skema. Kewajiban kapasitas, varian kemasan, penanganan kemasan terbuka, konversi otomatis, dan sumber spesifikasi masih pending.
+- Tidak ada database, migration, trigger, model, data barang, atau kode aplikasi yang diubah.
