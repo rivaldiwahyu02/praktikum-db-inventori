@@ -1,12 +1,12 @@
-﻿# Verifikasi Metadata Database Aktif
+# Verifikasi Metadata Database Aktif
 
-**Tahap:** 4.4.8 â€” Verifikasi metadata database aktif (read-only)
+**Tahap:** 4.4.8 — Verifikasi metadata database aktif (read-only)
 **Waktu pemeriksaan:** 4 Desember 2026, 01:35 WIB (Asia/Jakarta)
 **Status:** Koneksi dan query metadata berhasil; pemeriksaan ini tidak mengubah database.
 
 ## 1. Tujuan dan batas pemeriksaan
 
-Memeriksa database yang benar-benar dipakai oleh koneksi Laravel lokal dan membandingkan metadata aktif dengan `DATABASE_GAP_ANALYSIS.md`, `DATABASE_FINAL_DESIGN.md`, `DATABASE_MIGRATION_PLAN.md`, SQL dump, migration V001â€“V004, serta catatan `DEVELOPMENT_LOG.md`.
+Memeriksa database yang benar-benar dipakai oleh koneksi Laravel lokal dan membandingkan metadata aktif dengan `DATABASE_GAP_ANALYSIS.md`, `DATABASE_FINAL_DESIGN.md`, `DATABASE_MIGRATION_PLAN.md`, SQL dump, migration V001–V004, serta catatan `DEVELOPMENT_LOG.md`.
 
 Pemeriksaan dibatasi pada koneksi/versi, `SHOW CREATE TABLE`, `SHOW TRIGGERS`/`SHOW CREATE TRIGGER`, `information_schema`, dan query `SELECT` agregat. Tidak ada SQL tulis, migration, seeder, atau perintah Artisan migrasi yang dijalankan. Kredensial tidak dibaca/ditampilkan dalam laporan.
 
@@ -27,19 +27,19 @@ Struktur berikut dikonfirmasi dari `SHOW CREATE TABLE` dan metadata kolom. Semua
 
 | Kolom | Tipe aktif | Null | Default | Keterangan |
 |---|---|---|---|---|
-| `id_kategori` | `int(11)` | NO | â€” | PK, auto_increment |
-| `nama_kategori` | `varchar(80)` | NO | â€” | UNIQUE |
-| `jenis_bahan` | `enum('PRIMER','SEKUNDER')` | NO | `'PRIMER'` | â€” |
-| `satuan_basis` | `varchar(30)` | NO | `'Unit'` | â€” |
+| `id_kategori` | `int(11)` | NO | — | PK, auto_increment |
+| `nama_kategori` | `varchar(80)` | NO | — | UNIQUE |
+| `jenis_bahan` | `enum('PRIMER','SEKUNDER')` | NO | `'PRIMER'` | — |
+| `satuan_basis` | `varchar(30)` | NO | `'Unit'` | — |
 
 ### 3.2 `pengguna`
 
 | Kolom | Tipe aktif | Null | Default | Keterangan |
 |---|---|---|---|---|
-| `id_user` | `int(11)` | NO | â€” | PK, auto_increment |
-| `nama_lengkap` | `varchar(100)` | NO | â€” | â€” |
-| `username` | `varchar(50)` | NO | â€” | UNIQUE |
-| `role` | `enum('ADMIN','PETUGAS','MANAJER')` | NO | `'PETUGAS'` | â€” |
+| `id_user` | `int(11)` | NO | — | PK, auto_increment |
+| `nama_lengkap` | `varchar(100)` | NO | — | — |
+| `username` | `varchar(50)` | NO | — | UNIQUE |
+| `role` | `enum('ADMIN','PETUGAS','MANAJER')` | NO | `'PETUGAS'` | — |
 
 Tidak ada kolom password/hash, email, status aktif, `created_at`, atau `updated_at`.
 
@@ -47,36 +47,36 @@ Tidak ada kolom password/hash, email, status aktif, `created_at`, atau `updated_
 
 | Kolom | Tipe aktif | Null | Default | Keterangan |
 |---|---|---|---|---|
-| `id_barang` | `int(11)` | NO | â€” | PK, auto_increment |
-| `kode_barang` | `varchar(30)` | NO | â€” | UNIQUE |
-| `nama_barang` | `varchar(120)` | NO | â€” | â€” |
+| `id_barang` | `int(11)` | NO | — | PK, auto_increment |
+| `kode_barang` | `varchar(30)` | NO | — | UNIQUE |
+| `nama_barang` | `varchar(120)` | NO | — | — |
 | `satuan` | `varchar(20)` | NO | `'pcs'` | Teks bebas |
-| `id_kategori` | `int(11)` | NO | â€” | FK |
-| `harga` | `decimal(12,2)` | NO | `0.00` | â€” |
-| `stok_awal` | `int(11)` | NO | `0` | â€” |
-| `stok_ditambahkan` | `int(11)` | NO | `0` | â€” |
-| `stok_tersedia` | `int(11)` | NO | `0` | â€” |
-| `stok_minimum` | `int(11)` | NO | `5` | â€” |
+| `id_kategori` | `int(11)` | NO | — | FK |
+| `harga` | `decimal(12,2)` | NO | `0.00` | — |
+| `stok_awal` | `int(11)` | NO | `0` | — |
+| `stok_ditambahkan` | `int(11)` | NO | `0` | — |
+| `stok_tersedia` | `int(11)` | NO | `0` | — |
+| `stok_minimum` | `int(11)` | NO | `5` | — |
 
 ### 3.4 `transaksi`
 
 | Kolom | Tipe aktif | Null | Default | Keterangan |
 |---|---|---|---|---|
-| `id_transaksi` | `int(11)` | NO | â€” | PK, auto_increment |
-| `nomor_transaksi` | `varchar(40)` | NO | â€” | UNIQUE |
-| `tanggal` | `datetime` | NO | `current_timestamp()` | â€” |
-| `jenis` | `enum('MASUK','KELUAR','PENYESUAIAN')` | NO | â€” | â€” |
-| `id_user` | `int(11)` | NO | â€” | FK |
-| `keterangan` | `text` | YES | `NULL` | â€” |
+| `id_transaksi` | `int(11)` | NO | — | PK, auto_increment |
+| `nomor_transaksi` | `varchar(40)` | NO | — | UNIQUE |
+| `tanggal` | `datetime` | NO | `current_timestamp()` | — |
+| `jenis` | `enum('MASUK','KELUAR','PENYESUAIAN')` | NO | — | — |
+| `id_user` | `int(11)` | NO | — | FK |
+| `keterangan` | `text` | YES | `NULL` | — |
 
 ### 3.5 `detail_transaksi`
 
 | Kolom | Tipe aktif | Null | Default | Keterangan |
 |---|---|---|---|---|
-| `id_detail` | `int(11)` | NO | â€” | PK, auto_increment |
-| `id_transaksi` | `int(11)` | NO | â€” | FK |
-| `id_barang` | `int(11)` | NO | â€” | FK |
-| `jumlah` | `int(11)` | NO | â€” | â€” |
+| `id_detail` | `int(11)` | NO | — | PK, auto_increment |
+| `id_transaksi` | `int(11)` | NO | — | FK |
+| `id_barang` | `int(11)` | NO | — | FK |
+| `jumlah` | `int(11)` | NO | — | — |
 
 ## 4. Key, relasi, index, dan constraint
 
@@ -88,13 +88,13 @@ Tidak ada kolom password/hash, email, status aktif, `created_at`, atau `updated_
 | UNIQUE `pengguna` | `username` | Unique |
 | PK `barang` | `id_barang` | Primary key |
 | UNIQUE `barang` | `kode_barang` | Unique |
-| FK `fk_barang_kategori` | `barang.id_kategori` â†’ `kategori.id_kategori` | UPDATE CASCADE, DELETE RESTRICT |
+| FK `fk_barang_kategori` | `barang.id_kategori` → `kategori.id_kategori` | UPDATE CASCADE, DELETE RESTRICT |
 | PK `transaksi` | `id_transaksi` | Primary key |
 | UNIQUE `transaksi` | `nomor_transaksi` | Unique |
-| FK `fk_transaksi_user` | `transaksi.id_user` â†’ `pengguna.id_user` | UPDATE CASCADE, DELETE RESTRICT |
+| FK `fk_transaksi_user` | `transaksi.id_user` → `pengguna.id_user` | UPDATE CASCADE, DELETE RESTRICT |
 | PK `detail_transaksi` | `id_detail` | Primary key |
-| FK `fk_detail_barang` | `detail_transaksi.id_barang` â†’ `barang.id_barang` | UPDATE CASCADE, DELETE RESTRICT |
-| FK `fk_detail_transaksi` | `detail_transaksi.id_transaksi` â†’ `transaksi.id_transaksi` | UPDATE CASCADE, DELETE CASCADE |
+| FK `fk_detail_barang` | `detail_transaksi.id_barang` → `barang.id_barang` | UPDATE CASCADE, DELETE RESTRICT |
+| FK `fk_detail_transaksi` | `detail_transaksi.id_transaksi` → `transaksi.id_transaksi` | UPDATE CASCADE, DELETE CASCADE |
 
 Indeks FK tersedia untuk relasi yang disebut. Tidak ada unique constraint pada pasangan `(id_transaksi,id_barang)`; baris barang berulang dapat disimpan. `SHOW CREATE TABLE` tidak menunjukkan CHECK constraint pada kelima tabel aktif.
 
@@ -129,10 +129,10 @@ Karena tabel `migrations` tidak ada, tidak ada ledger migration Laravel yang dap
 | NULL pada empat kolom stok barang | 0 |
 | Pecahan pada empat kolom stok barang | 0 |
 | Detail dengan jumlah negatif/NULL/pecahan | 0 / 0 / 0 |
-| Orphan barangâ†’kategori | 0 |
-| Orphan transaksiâ†’pengguna | 0 |
-| Orphan detailâ†’transaksi | 0 |
-| Orphan detailâ†’barang | 0 |
+| Orphan barang→kategori | 0 |
+| Orphan transaksi→pengguna | 0 |
+| Orphan detail→transaksi | 0 |
+| Orphan detail→barang | 0 |
 
 Karena tipe aktual semua kuantitas adalah integer, hasil pecahan nol juga konsisten dengan representasi saat ini dan bukan bukti bahwa proses bisnis tidak memerlukan pecahan.
 
@@ -152,8 +152,8 @@ Hasil: 79 barang dibandingkan, 0 selisih. `stok_ditambahkan` juga sama dengan ag
 
 - Lima tabel, nama kolom, tipe data, nullability/default, PK, unique, enum dan relasi utama sesuai definisi utama dalam dump dan `DATABASE_GAP_ANALYSIS.md`.
 - Seluruh tabel aktual InnoDB. Dump tidak menyebut engine untuk barang/detail, sehingga engine aktif kini terkonfirmasi lebih lengkap daripada dump.
-- FK delete rules aktual adalah RESTRICT untuk barangâ†’kategori, penggunaâ†’transaksi dan detailâ†’barang, serta CASCADE untuk transaksiâ†’detail. Ini sesuai V001â€“V002 dan gap analysis yang membedakan dump dari migration.
-- CHECK tidak tampil pada `SHOW CREATE TABLE`; hal ini konsisten dengan dump, berbeda dari definisi CHECK pada V001â€“V002.
+- FK delete rules aktual adalah RESTRICT untuk barang→kategori, pengguna→transaksi dan detail→barang, serta CASCADE untuk transaksi→detail. Ini sesuai V001–V002 dan gap analysis yang membedakan dump dari migration.
+- CHECK tidak tampil pada `SHOW CREATE TABLE`; hal ini konsisten dengan dump, berbeda dari definisi CHECK pada V001–V002.
 - Trigger aktif tepat `trg_revisi_stok_before_insert` seperti dump, dan tidak ditemukan trigger V003 `trg_validasi_dan_update_stok` maupun dua nama yang dicoba dihapus V004.
 - Jumlah baris utama sama dengan angka yang dicatat pada tahap sebelumnya; FK tidak menghasilkan orphan pada pemeriksaan agregat.
 - Autentikasi scaffold tidak memiliki tabel pendukungnya pada schema aktif. Tabel `pengguna` aktif tidak punya password/hash/status akun.
@@ -180,10 +180,10 @@ Hasil: 79 barang dibandingkan, 0 selisih. `stok_ditambahkan` juga sama dengan ag
 
 ## 9. Temuan, risiko, dan rekomendasi
 
-1. **Risiko hitung stok ganda â€” tinggi sebelum cutover.** Trigger aktif sudah mengubah saldo ketika detail dimasukkan. Laravel Service belum boleh menambah/mengurangi saldo sampai trigger aktual dihapus terencana dan hanya ada satu writer.
+1. **Risiko hitung stok ganda — tinggi sebelum cutover.** Trigger aktif sudah mengubah saldo ketika detail dimasukkan. Laravel Service belum boleh menambah/mengurangi saldo sampai trigger aktual dihapus terencana dan hanya ada satu writer.
 2. **PENYESUAIAN belum ditangani trigger.** Jangan mem-posting jenis tersebut sebelum semantik dan jalur yang akan mengubah saldo diputuskan serta diverifikasi terpisah.
-3. **Tidak ada CHECK aktif pada tabel.** Validasi kuantitas/nonnegatif saat ini tidak dilindungi oleh CHECK yang terlihat; aturan aplikasi dan rencana constraint harus ditinjau, tanpa menganggap V001â€“V002 telah diterapkan.
-4. **Penghapusan transaksi posted berisiko menghapus detail.** FK aktif transaksiâ†’detail menggunakan DELETE CASCADE. Aplikasi harus melindungi posted dari delete langsung; perubahan FK hanya melalui rencana skema yang disetujui.
+3. **Tidak ada CHECK aktif pada tabel.** Validasi kuantitas/nonnegatif saat ini tidak dilindungi oleh CHECK yang terlihat; aturan aplikasi dan rencana constraint harus ditinjau, tanpa menganggap V001–V002 telah diterapkan.
+4. **Penghapusan transaksi posted berisiko menghapus detail.** FK aktif transaksi→detail menggunakan DELETE CASCADE. Aplikasi harus melindungi posted dari delete langsung; perubahan FK hanya melalui rencana skema yang disetujui.
 5. **Tidak ada autentikasi pengguna inventori.** Tabel `pengguna` tidak memiliki password/status dan tabel pendukung Laravel tidak ada. Login memerlukan desain dan migration yang ditinjau.
 6. **Kuantitas belum mendukung pecahan.** Kolom stok dan jumlah masih `INT(11)`; nol pecahan pada agregat tidak mengubah kebutuhan yang telah dikonfirmasi. Presisi final tetap perlu disetujui.
 7. Rekonsiliasi saldo saat ini cocok untuk data yang ada, tetapi tidak boleh dijadikan bukti bahwa rumus dan `stok_ditambahkan` final untuk jenis transaksi yang belum ada.
