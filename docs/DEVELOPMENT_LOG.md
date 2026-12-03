@@ -116,3 +116,14 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Database transaction, `lockForUpdate`, urutan lock konsisten, dan Laravel Service sebagai satu-satunya penulis saldo setelah cutover trigger tetap menjadi rekomendasi arsitektur.
 - Makna kolom saldo, status/void, detail audit, aturan detail duplikat, reservasi/blokir, presisi final, dan rencana operasional cutover masih memerlukan persetujuan.
 - Tidak ada database, migration, trigger, model, data barang/transaksi, atau kode aplikasi yang diubah.
+
+## Tahap 4.4.6.1 — Finalisasi konsep dan makna kolom saldo barang
+
+**Status: Selesai untuk analisis dan rekomendasi; keputusan bisnis menunggu persetujuan.** Dokumen `docs/STOCK_BALANCE_SEMANTICS.md` menelaah `stok_awal`, `stok_ditambahkan`, `stok_tersedia`, dan `stok_minimum` berdasarkan dokumentasi skema serta audit yang tersedia.
+
+- `stok_awal` direkomendasikan sebagai baseline bertanggal; `stok_tersedia` sebagai saldo operasional/cache yang direkonsiliasi terhadap baseline dan pergerakan; `stok_minimum` sebagai ambang restock yang terpisah dari saldo.
+- `stok_ditambahkan` direkomendasikan tidak menjadi komponen rumus saldo. Akumulasi masuk sebaiknya dihitung dari riwayat transaksi; kolom tidak dihapus atau diubah pada tahap ini.
+- Contoh tepung menunjukkan saldo 10 kg + 5 kg masuk - 3 kg keluar = 12 kg, lalu penyesuaian hasil hitung 11,5 kg menghasilkan delta -0,5 kg. Agregat 5 kg masuk tidak ditambahkan lagi ke saldo tersedia.
+- Dampak MASUK, KELUAR, PENYESUAIAN, retur, dan kompensasi dijelaskan; definisi final beberapa arus dan agregat masih pending.
+- Makna/tanggal `stok_awal`, fungsi atau deprekasi `stok_ditambahkan`, rumus resmi saldo, retur, reservasi, stok minimum, penyimpanan cache, dan presisi `DECIMAL` memerlukan persetujuan.
+- Tidak ada database, migration, trigger, model, data barang/transaksi, atau kode aplikasi yang diubah.
