@@ -93,3 +93,14 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Stok kemasan direkomendasikan berupa bilangan bulat. Kapasitas isi dapat menggunakan `DECIMAL` dengan presisi yang masih menunggu keputusan. Pemakaian sebagian isi tidak otomatis mengurangi jumlah kemasan; pencatatan isi parsial merupakan fitur terpisah.
 - Atribut data yang diusulkan bersifat konseptual, bukan perubahan skema. Kewajiban kapasitas, varian kemasan, penanganan kemasan terbuka, konversi otomatis, dan sumber spesifikasi masih pending.
 - Tidak ada database, migration, trigger, model, data barang, atau kode aplikasi yang diubah.
+
+## Tahap 4.4.4 — Analisis kebijakan pengelolaan barang kemasan
+
+**Status: Selesai untuk analisis dan rekomendasi; keputusan operasional menunggu persetujuan.** Dokumen `docs/PACKAGING_POLICY_DECISIONS.md` menganalisis variasi ukuran, kemasan terbuka, konversi, perubahan kapasitas, kewajiban kapasitas, dan transisi data barang lama.
+
+- Direkomendasikan kode barang berbeda untuk varian ukuran kemasan yang dapat memiliki saldo/transaksi sendiri, dan penyimpanan versi atau snapshot kapasitas agar histori tidak berubah.
+- Jumlah wadah yang sudah dibuka tetap dihitung sebagai wadah; kapasitas nominal tidak dianggap sebagai sisa isi aktual. Pelacakan isi parsial memerlukan fitur terpisah.
+- Konversi otomatis direkomendasikan hanya sebagai informasi turunan pada spesifikasi terverifikasi dan satuan yang kompatibel; konversi untuk posting stok masih menunggu persetujuan.
+- Kapasitas direkomendasikan wajib bila dipakai untuk konversi/laporan isi, dan dapat kosong bila belum diketahui serta fitur konversi diblokir. Transisi barang lama harus mempertahankan saldo dan semantik sampai dipetakan serta direkonsiliasi.
+- Keputusan kode varian, aturan kemasan terbuka, kapasitas wajib, versi/snapshot, konversi otomatis, sumber spesifikasi, dan kebijakan `DECIMAL` masih pending.
+- Tidak ada database, migration, trigger, model, data barang, atau kode aplikasi yang diubah.
