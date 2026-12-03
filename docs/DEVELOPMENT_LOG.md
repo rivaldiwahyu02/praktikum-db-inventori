@@ -64,3 +64,13 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Baseline desain: `docs/STOCK_MANAGEMENT_DESIGN.md`.
 
 **Masih pending:** Presisi dan skala `DECIMAL`, semantik `PENYESUAIAN`, makna operasional kolom saldo/agregat, serta beberapa keputusan operasional dan detail mekanisme cutover masih memerlukan persetujuan sebelum implementasi.
+
+## Tahap 4.4.1 — Audit kuantitas dan satuan barang
+
+**Status: Selesai.** Audit baca-saja mencakup 79 barang dan 27 detail transaksi serta menemukan 10 variasi satuan. Satuan `kg` digunakan oleh 24 barang dan `liter` oleh 18 barang.
+
+- Seluruh kolom kuantitas yang diperiksa masih menggunakan `INT(11)`. Data historis tidak mengandung pecahan dan tidak ditemukan nilai negatif.
+- Rekonsiliasi data transaksi yang diperiksa tidak menemukan selisih.
+- Ditemukan potensi ketidaksesuaian kategori dan satuan pada Garam Dapur.
+- Kebutuhan kuantitas pecahan masih perlu dikonfirmasi berdasarkan proses operasional. Presisi final `DECIMAL` belum ditentukan.
+- Laporan audit: `docs/QUANTITY_AND_UNIT_AUDIT.md`.
