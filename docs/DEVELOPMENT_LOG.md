@@ -104,3 +104,15 @@ Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `ta
 - Kapasitas direkomendasikan wajib bila dipakai untuk konversi/laporan isi, dan dapat kosong bila belum diketahui serta fitur konversi diblokir. Transisi barang lama harus mempertahankan saldo dan semantik sampai dipetakan serta direkonsiliasi.
 - Keputusan kode varian, aturan kemasan terbuka, kapasitas wajib, versi/snapshot, konversi otomatis, sumber spesifikasi, dan kebijakan `DECIMAL` masih pending.
 - Tidak ada database, migration, trigger, model, data barang, atau kode aplikasi yang diubah.
+
+## Tahap 4.4.5 — Finalisasi kebijakan stok dan transaksi
+
+**Status: Selesai untuk rekomendasi; keputusan bisnis menunggu konfirmasi.** Dokumen `docs/STOCK_AND_TRANSACTION_POLICIES.md` merangkum definisi stok tersedia, alur masuk/keluar, penyesuaian, koreksi/pembatalan, idempotensi, dan pengamanan konkurensi.
+
+- Stok tersedia direkomendasikan sebagai saldo tercatat dalam satuan stok barang yang dapat dikeluarkan; jumlah wadah, kapasitas nominal, dan sisa isi aktual dibedakan.
+- Jumlah transaksi harus positif dan sesuai satuan; detail barang berulang divalidasi dengan jumlah agregat. MASUK menambah dan KELUAR mengurangi saldo secara atomik setelah cek kecukupan.
+- Untuk stock opname, saldo fisik akhir direkomendasikan sebagai input dan delta dihitung dari saldo terkunci; semantik final `PENYESUAIAN` masih pending.
+- Transaksi posted tetap tidak boleh diedit/dihapus. Koreksi/pembatalan direkomendasikan melalui transaksi kompensasi dengan jejak audit dan idempotensi nomor transaksi plus kesamaan payload.
+- Database transaction, `lockForUpdate`, urutan lock konsisten, dan Laravel Service sebagai satu-satunya penulis saldo setelah cutover trigger tetap menjadi rekomendasi arsitektur.
+- Makna kolom saldo, status/void, detail audit, aturan detail duplikat, reservasi/blokir, presisi final, dan rencana operasional cutover masih memerlukan persetujuan.
+- Tidak ada database, migration, trigger, model, data barang/transaksi, atau kode aplikasi yang diubah.
