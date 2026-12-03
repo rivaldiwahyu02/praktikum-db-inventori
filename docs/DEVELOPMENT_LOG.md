@@ -50,3 +50,17 @@ Trigger `trg_revisi_stok_before_insert` terdeteksi aktif pada `detail_transaksi`
 **Status: Selesai.** Lima model Eloquent dibuat untuk tabel `barang`, `kategori`, `pengguna`, `transaksi`, dan `detail_transaksi`.
 
 Seluruh relasi Eloquent diuji dengan membaca contoh data yang tersedia. Cast `tanggal` pada model `Transaksi` berhasil diuji dan menghasilkan objek Carbon. Pemeriksaan data dan relasi database dilakukan secara baca-saja; tidak ada migration atau seeder yang dijalankan.
+
+## Tahap 4.3 — Audit dan desain pengelolaan stok
+
+**Status: Selesai.** Audit dan dokumen desain pengelolaan stok telah disetujui sebagai baseline arsitektur.
+
+- Audit baca-saja mengonfirmasi trigger aktif `trg_revisi_stok_before_insert` pada `BEFORE INSERT` tabel `detail_transaksi`. Trigger mengubah saldo untuk transaksi `MASUK` dan `KELUAR`; trigger ini tidak menangani `PENYESUAIAN`.
+- Tipe aktual `barang.stok_awal`, `stok_ditambahkan`, `stok_tersedia`, `stok_minimum`, dan `detail_transaksi.jumlah` masih `INT(11)`.
+- Laravel Service ditetapkan sebagai satu-satunya pengelola perubahan saldo agar tidak terjadi penghitungan stok ganda.
+- Rancangan posting memakai database transaction yang atomik, row locking pada barang yang terdampak, serta idempotensi: nomor transaksi unik dilengkapi pemeriksaan payload saat request dikirim ulang.
+- Transaksi yang sudah diposting tidak boleh diedit atau dihapus langsung. Koreksi dilakukan melalui transaksi kompensasi dengan jejak audit.
+- Cutover direncanakan menggunakan `DROP TRIGGER` terhadap trigger aktual setelah backup, penghentian seluruh jalur tulis stok, dan verifikasi. Tidak ada cutover yang dilakukan pada tahap desain.
+- Baseline desain: `docs/STOCK_MANAGEMENT_DESIGN.md`.
+
+**Masih pending:** Presisi dan skala `DECIMAL`, semantik `PENYESUAIAN`, makna operasional kolom saldo/agregat, serta beberapa keputusan operasional dan detail mekanisme cutover masih memerlukan persetujuan sebelum implementasi.
