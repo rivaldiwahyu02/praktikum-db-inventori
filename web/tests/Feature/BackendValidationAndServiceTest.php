@@ -108,6 +108,26 @@ class BackendValidationAndServiceTest extends TestCase
         $this->assertEquals(0, (float) $item->stok_tersedia);
     }
 
+    public function test_category_search_and_transaction_search_date_filters_are_applied(): void
+    {
+        $user = $this->loginAs('ADMIN');
+        DB::table('kategori')->insert([
+            ['nama_kategori' => 'Bahan Kering', 'jenis_bahan' => 'PRIMER', 'satuan_basis' => 'kg'],
+            ['nama_kategori' => 'Minuman', 'jenis_bahan' => 'SEKUNDER', 'satuan_basis' => 'liter'],
+        ]);
+
+        $this->getJson('/api/categories?search=Kering')
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.nama_kategori', 'Bahan Kering');
+
+        DB::table('transaksi')->insert([
+            ['nomor_transaksi' => 'TRX-ALPHA', 'tanggal' => '2026-03-01 09:00:00', 'jenis' => 'MASUK', 'id_user' => $user->id_user],
+            ['nomor_transaksi' => 'TRX-BETA', 'tanggal' => '2026-03-02 09:00:00', 'jenis' => 'KELUAR', 'id_user' => $user->id_user],
+        ]);
+
+        $this->getJson('/api/transactions?search=ALPHA&from=2026-03-01&to=2026-03-01')
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.nomor_transaksi', 'TRX-ALPHA');
+    }
+
     private function loginAs(string $role): Pengguna
     {
         $id = DB::table('pengguna')->insertGetId([

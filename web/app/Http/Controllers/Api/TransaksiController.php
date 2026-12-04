@@ -14,7 +14,7 @@ class TransaksiController extends Controller
 {
     public function index(\Illuminate\Http\Request $request, TransaksiService $service): JsonResponse
     {
-        return response()->json($service->paginate($request->only(['jenis', 'status_posting', 'per_page'])));
+        return response()->json($service->paginate($request->only(['jenis', 'status_posting', 'search', 'from', 'to', 'per_page'])));
     }
 
     public function show(int $id, TransaksiService $service): JsonResponse

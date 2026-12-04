@@ -30,6 +30,24 @@ class AuthorizationTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_petugas_cannot_bypass_reconciliation_access_by_direct_route_or_api(): void
+    {
+        $this->createAndLogin('recon-petugas', 'PETUGAS');
+
+        $this->get('/app/rekonsiliasi')->assertForbidden();
+        $this->getJson('/api/stock/reconciliation')->assertForbidden();
+    }
+
+    public function test_manager_can_open_reconciliation_and_read_empty_ledger(): void
+    {
+        $this->createAndLogin('recon-manager', 'MANAJER');
+
+        $this->get('/app/rekonsiliasi')->assertOk();
+        $this->getJson('/api/stock/reconciliation')
+            ->assertOk()
+            ->assertJsonPath('jumlah_barang', 0);
+    }
+
     public function test_manager_can_create_master_data_and_admin_can_update_it(): void
     {
         $this->createAndLogin('manager', 'MANAJER');

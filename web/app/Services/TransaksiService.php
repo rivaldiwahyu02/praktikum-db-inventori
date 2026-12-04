@@ -82,6 +82,9 @@ class TransaksiService
         return $query
             ->when($filters['jenis'] ?? null, fn ($q, $jenis) => $q->where('jenis', $jenis))
             ->when($filters['status_posting'] ?? null, fn ($q, $status) => $q->where('status_posting', $status))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where('nomor_transaksi', 'like', '%'.$search.'%'))
+            ->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('tanggal', '>=', $date))
+            ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('tanggal', '<=', $date))
             ->orderByDesc('tanggal')->orderByDesc('id_transaksi')
             ->paginate(min(max((int) ($filters['per_page'] ?? 20), 1), 100));
     }

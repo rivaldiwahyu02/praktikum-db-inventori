@@ -14,9 +14,15 @@ class KategoriService
         return Kategori::query()->orderBy('nama_kategori')->get();
     }
 
-    public function paginate(int $perPage = 20)
+    public function paginate(array $filters = [])
     {
-        return Kategori::query()->withCount('barang')->orderBy('nama_kategori')->paginate(min(max($perPage, 1), 100));
+        return Kategori::query()->withCount('barang')
+            ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(function ($sub) use ($search): void {
+                $sub->where('nama_kategori', 'like', '%'.$search.'%')
+                    ->orWhere('jenis_bahan', 'like', '%'.$search.'%');
+            }))
+            ->orderBy('nama_kategori')
+            ->paginate(min(max((int) ($filters['per_page'] ?? 20), 1), 100));
     }
 
     public function create(array $attributes): Kategori

@@ -12,7 +12,7 @@ class IssueAccountActivation extends Command
 {
     protected $signature = 'accounts:issue-activation {username} {--expires=60}';
 
-    protected $description = 'Issue a one-time account activation token for a pending user.';
+    protected $description = 'Terbitkan tautan sekali pakai untuk aktivasi akun pending.';
 
     public function handle(AccountActivationService $activation): int
     {
@@ -26,13 +26,14 @@ class IssueAccountActivation extends Command
 
             return self::FAILURE;
         } catch (Throwable) {
-            $this->error('Token aktivasi tidak dapat diterbitkan. Periksa skema dan akun, lalu coba kembali.');
+            $this->error('Tautan aktivasi tidak dapat diterbitkan. Periksa skema dan akun, lalu coba kembali.');
 
             return self::FAILURE;
         }
 
-        $this->warn('Token ini hanya ditampilkan sekali. Kirimkan kepada pengguna melalui kanal aman dan jangan simpan di log/tiket.');
-        $this->line($token);
+        $activationLink = url('/activate').'#token='.rawurlencode($token).'&username='.rawurlencode((string) $this->argument('username'));
+        $this->warn('Tautan ini hanya ditampilkan sekali. Kirimkan kepada pengguna melalui kanal aman dan jangan simpan di log/tiket.');
+        $this->line($activationLink);
 
         return self::SUCCESS;
     }

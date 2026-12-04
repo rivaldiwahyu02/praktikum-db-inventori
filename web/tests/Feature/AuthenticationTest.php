@@ -19,28 +19,30 @@ class AuthenticationTest extends TestCase
         $output = Artisan::output();
         $this->assertSame(0, $exitCode, $output);
         preg_match('/[A-Za-z0-9]{64}/', $output, $matches);
-        $this->assertNotEmpty($matches[0] ?? null, 'The CLI must display one activation token.');
+        $this->assertNotEmpty($matches[0] ?? null, 'The CLI must display one activation link.');
 
         $token = $matches[0];
+        $this->assertStringContainsString('/activate#token='.$token.'&username=alice', $output);
         $storedHash = DB::table('pengguna')->where('id_user', $userId)->value('activation_token_hash');
         $this->assertSame(hash('sha256', $token), $storedHash);
         $this->assertNotSame($token, $storedHash);
 
         $this->postJson('/api/auth/activate', [
             'token' => $token,
-            'password' => 'Correct-Horse-812!',
-            'password_confirmation' => 'Correct-Horse-812!',
+            'username' => 'alice',
+            'password' => 'abc',
+            'password_confirmation' => 'abc',
         ])->assertOk();
 
         $user = DB::table('pengguna')->where('id_user', $userId)->first();
         $this->assertSame('AKTIF', $user->status_akun);
-        $this->assertTrue(Hash::check('Correct-Horse-812!', $user->password_hash));
+        $this->assertTrue(Hash::check('abc', $user->password_hash));
         $this->assertNull($user->activation_token_hash);
 
         $oldSessionId = $this->app['session']->driver()->getId();
         $this->postJson('/api/auth/login', [
             'username' => 'alice',
-            'password' => 'Correct-Horse-812!',
+            'password' => 'abc',
         ])->assertOk()->assertJsonPath('user.username', 'alice');
         $this->assertNotSame($oldSessionId, $this->app['session']->driver()->getId());
 
@@ -55,6 +57,7 @@ class AuthenticationTest extends TestCase
 
         $payload = [
             'token' => $token,
+            'username' => 'bob',
             'password' => 'Long-Enough-Pass-982!',
             'password_confirmation' => 'Long-Enough-Pass-982!',
         ];
@@ -70,6 +73,7 @@ class AuthenticationTest extends TestCase
 
         $this->postJson('/api/auth/activate', [
             'token' => $expiredToken,
+            'username' => 'expired',
             'password' => 'Another-Long-Pass-982!',
             'password_confirmation' => 'Another-Long-Pass-982!',
         ])->assertUnprocessable();
@@ -111,6 +115,72 @@ class AuthenticationTest extends TestCase
         $this->assertTrue(config('session.encrypt'));
         $this->assertTrue(config('session.http_only'));
         $this->assertSame('lax', config('session.same_site'));
+    }
+
+    public function test_username_and_password_minimum_lengths_and_confirmation_are_enforced(): void
+    {
+        $this->postJson('/api/auth/login', ['username' => 'ab', 'password' => 'abc'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['username']);
+        $this->postJson('/api/auth/login', ['username' => 'abc', 'password' => 'ab'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['password']);
+        $this->postJson('/api/auth/login', ['username' => 'abc', 'password' => 'abc'])
+            ->assertUnauthorized();
+
+        $this->createUser('abc');
+        $activation = app(\App\Services\AccountActivationService::class);
+        $issued = $activation->issueForUsername('abc');
+
+        $this->postJson('/api/auth/activate', [
+            'token' => $issued, 'username' => 'ab', 'password' => 'abc', 'password_confirmation' => 'abc',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['username']);
+        $this->postJson('/api/auth/activate', [
+            'token' => $issued, 'username' => 'abc', 'password' => 'ab', 'password_confirmation' => 'ab',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+        $this->postJson('/api/auth/activate', [
+            'token' => $issued, 'username' => 'abc', 'password' => 'abc', 'password_confirmation' => 'xyz',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+        $this->postJson('/api/auth/activate', [
+            'token' => 'short', 'username' => 'abc', 'password' => 'abc', 'password_confirmation' => 'abc',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['token']);
+        $this->postJson('/api/auth/activate', [
+            'username' => 'abc', 'password' => 'abc', 'password_confirmation' => 'abc',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['token']);
+        $this->postJson('/api/auth/activate', [
+            'token' => $issued, 'username' => 'xyz', 'password' => 'abc', 'password_confirmation' => 'abc',
+        ])->assertUnprocessable()->assertJsonPath(
+            'message',
+            'Tautan aktivasi tidak valid, kedaluwarsa, sudah digunakan, atau tidak cocok dengan username.',
+        );
+        $this->assertDatabaseHas('pengguna', ['username' => 'abc', 'status_akun' => 'PENDING']);
+        $this->postJson('/api/auth/activate', [
+            'token' => $issued, 'username' => 'abc', 'password' => 'abc', 'password_confirmation' => 'abc',
+        ])->assertOk();
+    }
+
+    public function test_activation_page_does_not_ask_user_to_enter_the_secret(): void
+    {
+        $this->get('/activate')->assertOk()
+            ->assertSee('name="username"', false)
+            ->assertSee('name="password"', false)
+            ->assertSee('name="password_confirmation"', false)
+            ->assertDontSee('name="token"', false)
+            ->assertDontSee('Token aktivasi')
+            ->assertSee('minlength="3"', false);
+    }
+
+    public function test_activation_link_page_is_available_while_another_account_is_authenticated(): void
+    {
+        DB::table('pengguna')->insert([
+            'nama_lengkap' => 'Active User', 'username' => 'active-user', 'role' => 'ADMIN',
+            'password_hash' => Hash::make('Active-Password-123!'), 'status_akun' => 'AKTIF',
+        ]);
+        $this->postJson('/api/auth/login', [
+            'username' => 'active-user', 'password' => 'Active-Password-123!',
+        ])->assertOk();
+
+        $this->get('/activate')->assertOk()
+            ->assertSee('name="username"', false)
+            ->assertDontSee('name="token"', false);
     }
 
     private function createUser(string $username, string $role = 'PETUGAS'): int

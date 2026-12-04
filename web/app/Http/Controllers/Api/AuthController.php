@@ -46,11 +46,11 @@ class AuthController extends Controller
 
     public function activate(ActivateAccountRequest $request, AccountActivationService $activation): JsonResponse
     {
-        $credentials = $request->safe()->only(['token', 'password']);
+        $credentials = $request->safe()->only(['token', 'username', 'password']);
 
-        if (! $activation->activate($credentials['token'], $credentials['password'])) {
+        if (! $activation->activate($credentials['token'], $credentials['username'], $credentials['password'])) {
             return response()->json([
-                'message' => 'Token aktivasi tidak valid, kedaluwarsa, atau sudah digunakan.',
+                'message' => 'Tautan aktivasi tidak valid, kedaluwarsa, sudah digunakan, atau tidak cocok dengan username.',
             ], 422);
         }
 

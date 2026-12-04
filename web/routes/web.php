@@ -1,14 +1,27 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\StockReconciliationController;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', fn () => Auth::check() ? redirect()->route('app.section', 'dashboard') : redirect()->route('login'));
+Route::view('/login', 'auth.login')->middleware('guest')->name('login');
+Route::view('/activate', 'auth.login')->name('activate');
+
+Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::get('/app/{section?}', function (?string $section = 'dashboard') {
+        $sections = ['dashboard', 'barang', 'kategori', 'transaksi', 'stock-opname', 'rekonsiliasi', 'laporan', 'pengguna', 'pengaturan'];
+        abort_unless(in_array($section, $sections, true), 404);
+        if ($section === 'rekonsiliasi') {
+            abort_unless(in_array(auth()->user()->role, ['ADMIN', 'MANAJER'], true), 403);
+        }
+
+        return view('inventory.app', ['section' => $section]);
+    })->name('app.section');
 });
 
 Route::prefix('api')->group(function (): void {

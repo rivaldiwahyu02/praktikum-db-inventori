@@ -53,13 +53,14 @@ class AccountActivationService
         });
     }
 
-    public function activate(string $token, string $password): bool
+    public function activate(string $token, string $username, string $password): bool
     {
         $this->assertSchemaReady();
 
-        return DB::transaction(function () use ($token, $password): bool {
+        return DB::transaction(function () use ($token, $username, $password): bool {
             $user = Pengguna::query()
                 ->where('activation_token_hash', hash('sha256', $token))
+                ->where('username', $username)
                 ->lockForUpdate()
                 ->first();
 

@@ -12,7 +12,7 @@ class KategoriController extends Controller
 {
     public function index(KategoriService $service): JsonResponse
     {
-        return response()->json($service->paginate((int) request()->query('per_page', 20)));
+        return response()->json($service->paginate(request()->only(['search', 'per_page'])));
     }
 
     public function store(StoreKategoriRequest $request, KategoriService $service): JsonResponse
